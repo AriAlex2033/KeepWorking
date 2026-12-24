@@ -11,10 +11,10 @@
   Signed with Developer ID. This beta is not notarized by Apple.
 </p>
 <p align="center">
-  <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-EN.pdf"><img width="680" src="docs/posters/keep-working-en.png" alt="Close your MacBook. Keep it running. Your built-in display can stay on, too. Download the English poster."></a>
+  <a href="https://raw.githubusercontent.com/AriAlex2033/KeepWorking/downloads/v2.0.0-beta.8/KeepWorking-EN.pdf"><img width="680" src="docs/posters/keep-working-en.png" alt="Close your MacBook. Keep it running. Your built-in display can stay on, too. Download the English poster."></a>
 </p>
 <p align="center">
-  <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-EN.pdf">English poster (PDF)</a> · <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-ZH-CN.pdf">中文海报（PDF）</a> · <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/SHA256SUMS.txt">Checksums</a>
+  <a href="https://raw.githubusercontent.com/AriAlex2033/KeepWorking/downloads/v2.0.0-beta.8/KeepWorking-EN.pdf">English poster (PDF)</a> · <a href="https://raw.githubusercontent.com/AriAlex2033/KeepWorking/downloads/v2.0.0-beta.8/KeepWorking-ZH-CN.pdf">中文海报（PDF）</a> · <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/SHA256SUMS.txt">Checksums</a>
 </p>
 
 ## Keep your MacBook awake with the lid closed
@@ -64,10 +64,10 @@ Keep Working is a free, open-source menu bar app. Start an export or a build, cl
   已使用 Developer ID 签名，尚未经过 Apple 公证。
 </p>
 <p align="center">
-  <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-ZH-CN.pdf"><img width="680" src="docs/posters/keep-working-zh-CN.png" alt="MacBook 合盖不休眠，内屏也能常亮。点击下载中文海报。"></a>
+  <a href="https://raw.githubusercontent.com/AriAlex2033/KeepWorking/downloads/v2.0.0-beta.8/KeepWorking-ZH-CN.pdf"><img width="680" src="docs/posters/keep-working-zh-CN.png" alt="MacBook 合盖不休眠，内屏也能常亮。点击下载中文海报。"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-EN.pdf">English poster (PDF)</a> · <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-ZH-CN.pdf">中文海报（PDF）</a> · <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/SHA256SUMS.txt">校验值</a>
+  <a href="https://raw.githubusercontent.com/AriAlex2033/KeepWorking/downloads/v2.0.0-beta.8/KeepWorking-EN.pdf">English poster (PDF)</a> · <a href="https://raw.githubusercontent.com/AriAlex2033/KeepWorking/downloads/v2.0.0-beta.8/KeepWorking-ZH-CN.pdf">中文海报（PDF）</a> · <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/SHA256SUMS.txt">校验值</a>
 </p>
 
 ## 合上 MacBook，手里的任务接着跑

@@ -1,0 +1,46 @@
+本地记录读写失败，部分时段可能缺失|Couldn’t read or write the local log. Some intervals may be missing.|ローカル履歴の読み書きに失敗しました。一部の記録が欠けている可能性があります。|로컬 기록을 읽거나 쓸 수 없습니다. 일부 구간이 누락될 수 있습니다.|Fehler beim Lesen oder Schreiben des lokalen Protokolls. Einige Zeiträume fehlen möglicherweise.|Erreur de lecture ou d’écriture du journal local. Certaines périodes peuvent manquer.|Error al leer o escribir el registro local. Pueden faltar algunos intervalos.|Falha ao ler ou gravar o histórico local. Alguns intervalos podem estar ausentes.
+记录仅保存在本机，保留 90 天|Logs are stored only on this Mac for 90 days.|履歴はこの Mac にのみ 90 日間保存されます。|기록은 이 Mac에만 90일간 저장됩니다.|Protokolle bleiben 90 Tage lang nur auf diesem Mac gespeichert.|L’historique est conservé 90 jours sur ce Mac uniquement.|El registro se guarda solo en este Mac durante 90 días.|O histórico fica armazenado apenas neste Mac por 90 dias.
+前一天|Previous day|前日|전날|Vortag|Jour précédent|Día anterior|Dia anterior
+后一天|Next day|翌日|다음 날|Nächster Tag|Jour suivant|Día siguiente|Dia seguinte
+日期|Date|日付|날짜|Datum|Date|Fecha|Data
+今天|Today|今日|오늘|Heute|Aujourd’hui|Hoy|Hoje
+运行报告|Session report|実行レポート|실행 보고서|Sitzungsbericht|Rapport de session|Informe de sesión|Relatório de sessão
+当日诊断报告|Diagnostics for selected day|選択日の診断レポート|선택한 날짜의 진단 보고서|Diagnose für den gewählten Tag|Diagnostic du jour sélectionné|Diagnóstico del día seleccionado|Diagnóstico do dia selecionado
+上一次运行报告|Last session report|前回の実行レポート|지난 실행 보고서|Letzter Sitzungsbericht|Rapport de la dernière session|Informe de la última sesión|Relatório da última sessão
+尚无已结束的运行记录|No completed sessions yet.|終了したセッションの記録はありません。|아직 종료된 세션이 없습니다.|Noch keine abgeschlossenen Sitzungen.|Aucune session terminée pour le moment.|Aún no hay sesiones finalizadas.|Ainda não há sessões concluídas.
+导出 CSV|Export CSV|CSV を書き出す|CSV 내보내기|CSV exportieren|Exporter en CSV|Exportar CSV|Exportar CSV
+导出报告|Export report|レポートを書き出す|보고서 내보내기|Bericht exportieren|Exporter le rapport|Exportar informe|Exportar relatório
+常驻时长|Time kept awake|スリープ防止時間|잠자기 방지 시간|Wachhaltezeit|Durée d’éveil|Tiempo activo|Tempo ativo
+显示异常|Display issues|画面の異常|디스플레이 이상|Displayfehler|Anomalies d’écran|Fallos de pantalla|Falhas da tela
+系统睡眠|System sleeps|システムスリープ回数|시스템 잠자기 횟수|Ruhephasen|Mises en veille|Veces en reposo|Vezes em repouso
+恢复次数|Recoveries|復旧回数|복구 횟수|Wiederherstellungen|Rétablissements|Recuperaciones|Recuperações
+最高温度|Peak temperature|最高温度|최고 온도|Höchsttemperatur|Température max.|Temperatura máx.|Temperatura máx.
+时长仅累计连续观测区间|Durations include only intervals with continuous readings.|時間は連続して観測できた区間のみを集計します。|연속으로 측정된 구간만 시간에 포함됩니다.|Nur Zeiträume mit lückenlosen Messungen zählen zur Dauer.|Seules les périodes de mesure continue sont comptabilisées.|Solo se contabilizan los intervalos con lecturas continuas.|Só são contabilizados os intervalos com leituras contínuas.
+时间轴|Timeline|タイムライン|타임라인|Zeitverlauf|Chronologie|Cronología|Linha do tempo
+筛选|Filter|絞り込み|필터|Filter|Filtrer|Filtrar|Filtrar
+事件|Events|イベント|이벤트|Ereignisse|Événements|Eventos|Eventos
+异常|Issues|異常|문제|Probleme|Anomalies|Incidencias|Problemas
+合盖|Lid|ふた|덮개|Deckel|Capot|Tapa|Tampa
+显示|Display|ディスプレイ|디스플레이|Display|Écran|Pantalla|Tela
+睡眠|Sleep|スリープ|잠자기|Ruhezustand|Veille|Reposo|Repouso
+电源|Power|電源|전원|Stromversorgung|Alimentation|Energía|Energia
+风扇|Fans|ファン|팬|Lüfter|Ventilateurs|Ventiladores|Ventoinhas
+采样|Samples|サンプル|샘플|Messwerte|Mesures|Muestras|Amostras
+此范围内没有记录|No matching records.|該当する記録はありません。|해당 기록이 없습니다.|Keine passenden Einträge.|Aucune entrée correspondante.|No hay registros coincidentes.|Nenhum registro correspondente.
+运行状态|Session status|実行状態|실행 상태|Sitzungsstatus|État de la session|Estado de la sesión|Estado da sessão
+常驻|Keep awake|スリープ防止|잠자기 방지|Wachhalten|Maintien en éveil|Mantener activo|Manter ativo
+内屏活动|Built-in display active|内蔵画面の動作|내장 화면 활성|Internes Display aktiv|Écran intégré actif|Pantalla interna activa|Tela interna ativa
+拖动查看当时的读数|Drag to inspect readings at a given time.|ドラッグしてその時点の測定値を表示|드래그하여 해당 시점의 측정값 보기|Ziehen, um Messwerte zu einem Zeitpunkt zu sehen.|Faites glisser pour voir les mesures à un instant donné.|Arrastra para ver las lecturas de cada momento.|Arraste para ver as leituras de cada momento.
+最新读数|Latest reading|最新の測定値|최근 측정값|Letzter Messwert|Dernière mesure|Última lectura|Última leitura
+此时没有可靠读数|No reliable reading at this time.|この時点の信頼できる測定値はありません。|이 시점에 신뢰할 수 있는 측정값이 없습니다.|Für diesen Zeitpunkt liegt kein verlässlicher Messwert vor.|Aucune mesure fiable à cet instant.|No hay una lectura fiable en este momento.|Nenhuma leitura confiável neste momento.
+实测|Actual|実測|실측|Istwert|Mesure|Real|Real
+目标|Target|目標|목표|Sollwert|Cible|Objetivo|Alvo
+背光未验证，采样空白时段状态未知|Backlight unverified. State unknown during gaps in sampling.|バックライトは未確認です。測定の空白期間の状態は不明です。|백라이트는 확인되지 않았습니다. 측정 공백 중 상태는 알 수 없습니다.|Hintergrundbeleuchtung nicht geprüft. Zustand bei Messlücken unbekannt.|Rétroéclairage non vérifié. État inconnu pendant les interruptions de mesure.|Retroiluminación sin verificar. Estado desconocido durante los intervalos sin muestras.|Retroiluminação não verificada. Estado desconhecido nos intervalos sem amostras.
+已观测事实|Observations|観測結果|관측 사실|Beobachtungen|Observations|Observaciones|Observações
+最近正常读数|Last normal reading|直近の正常な測定値|마지막 정상 측정값|Letzter normaler Messwert|Dernière mesure normale|Última lectura normal|Última leitura normal
+首次异常|First issue|最初の異常|첫 번째 문제|Erstes Problem|Première anomalie|Primera incidencia|Primeiro problema
+最后一次显示异常后尚无正常读数|No normal reading since the last display issue.|最後の画面異常以降、正常な測定値はありません。|마지막 디스플레이 이상 이후 정상 측정값이 없습니다.|Seit dem letzten Displayfehler liegt kein normaler Messwert vor.|Aucune mesure normale depuis la dernière anomalie d’écran.|No hay lecturas normales desde el último fallo de pantalla.|Nenhuma leitura normal desde a última falha da tela.
+可能相关的变化|Possibly related changes|関連する可能性のある変化|관련 가능성이 있는 변경 사항|Möglicherweise relevante Änderungen|Changements potentiellement liés|Cambios posiblemente relacionados|Alterações possivelmente relacionadas
+异常前后一分钟的记录不能单独证明原因|Entries within one minute before or after an issue cannot establish its cause on their own.|異常の前後 1 分間の記録だけでは原因は特定できません。|문제 발생 전후 1분간의 기록만으로 원인을 확인할 수 없습니다.|Einträge aus der Minute vor und nach einem Problem belegen für sich allein keine Ursache.|Les entrées de la minute qui précède ou suit l’anomalie ne suffisent pas à établir la cause.|Los registros del minuto anterior y posterior al problema no bastan para determinar la causa.|Os registros de um minuto antes e depois do problema não bastam para determinar a causa.
+无法判断|Unknowns|判断できないこと|확인할 수 없는 사항|Ungeklärt|Points indéterminés|Sin determinar|Pontos a esclarecer
+显示恢复后的首次正常读数|First normal reading after display recovery|画面復旧後の最初の正常な測定値|디스플레이 복구 후 첫 정상 측정값|Erster normaler Messwert nach der Displaywiederherstellung|Première mesure normale après le rétablissement de l’écran|Primera lectura normal tras recuperarse la pantalla|Primeira leitura normal após a recuperação da tela

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>local.ari.LidStay.Control</string>
+  <key>BundleProgram</key><string>Contents/MacOS/KWControl</string>
+  <key>MachServices</key><dict><key>local.ari.LidStay.Control</key><true/></dict>
+  <key>KeepAlive</key><dict>
+    <key>PathState</key><dict>
+      <key>/Library/Application Support/local.ari.LidStay</key><true/>
+      <key>/private/var/run/local.ari.LidStay.Cooling.local.pending</key><true/>
+    </dict>
+  </dict>
+  <key>ThrottleInterval</key><integer>2</integer>
+  <key>AssociatedBundleIdentifiers</key><array><string>local.ari.LidStay</string></array>
+  <key>ExitTimeOut</key><integer>15</integer>
+  <key>ProcessType</key><string>Adaptive</string>
+</dict></plist>

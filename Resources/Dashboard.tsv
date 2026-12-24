@@ -1,0 +1,43 @@
+快速面板|Quick Panel|クイックパネル|빠른 패널|Schnellansicht|Panneau rapide|Panel rápido|Painel rápido
+占用|Load|使用率|사용률|Last|Charge|Uso|Uso
+内屏待机|Panel idle|内蔵待機|내장 대기|Inaktiv|En veille|En reposo|Em repouso
+外屏|External|外部|외부|Extern|Externe|Externas|Externos
+有网络路径|Route|接続あり|연결 있음|Route|Réseau|Conexión|Conexão
+无网络路径|No route|未接続|연결 없음|Offline|Hors ligne|Sin red|Sem rede
+本次亮屏时长|Time keeping the display on|今回の画面点灯時間|화면 켜짐 유지 시간|Dauer der Displayaktivität|Durée de maintien de l’écran|Tiempo con pantalla encendida|Tempo com a tela ligada
+最近的温度变化|Recent temperature readings|最近の温度推移|최근 온도 추이|Temperaturverlauf|Évolution récente de la température|Temperaturas recientes|Temperaturas recentes
+上次合盖|Last close|前回の閉蓋|최근 덮개 닫음|Zuletzt zugeklappt|Dernière fermeture|Último cierre|Último fechamento
+常亮未开 · 内屏离线|Panel offline · Hold off|内蔵画面オフ・点灯維持オフ|화면 꺼짐 · 유지 꺼짐|Display offline · Option aus|Écran hors ligne · Maintien inactif|Sin conexión · Opción inactiva|Tela offline · Opção desligada
+内屏重连|Reconnected|内蔵画面を再接続|내장 화면 재연결|Neu verbunden|Reconnecté|Reconexión|Reconectado
+曾检测到内屏离线|Panel went offline|内蔵画面が切断されました|내장 화면 연결 끊김|Display getrennt|Écran déconnecté|Pantalla desconectada|Tela desconectada
+未记录到内屏离线|No disconnect logged|切断記録なし|연결 끊김 기록 없음|Keine Trennung erfasst|Aucune coupure notée|Sin desconexión registrada|Sem queda registrada
+记录不完整|Incomplete log|記録なし|불완전한 기록|Protokoll lückenhaft|Journal incomplet|Registro incompleto|Registro incompleto
+已在合盖时请求保持内屏|Requested panel retention at lid close|閉じた時に内蔵画面の維持を要求しました|덮개를 닫을 때 내장 화면 유지를 요청했습니다|Beim Zuklappen Displayaktivität angefordert|Écran interne demandé à la fermeture|Se solicitó mantener la pantalla al cerrar|Solicitado manter a tela ao fechar
+合盖时将继续核对内屏|Checking the panel after lid close|閉じた後に内蔵画面を再確認します|덮개를 닫은 뒤 내장 화면 확인 중|Display nach dem Zuklappen prüfen|Vérification de l’écran à la fermeture|Comprobando la pantalla tras el cierre|Verificando a tela após fechar
+已提前申请保持内屏|Requested panel power before closing|事前に内蔵画面の点灯を要求しました|덮개를 닫기 전 내장 화면 켜짐을 요청했습니다|Displayaktivität vor dem Zuklappen angefordert|Maintien de l’écran demandé avant la fermeture|Se solicitó mantener la pantalla antes de cerrar|Solicitado manter a tela antes de fechar
+禁睡设置有变，正在恢复|Restoring the changed sleep setting|スリープ設定の変更を検出、復元中|잠자기 설정 변경 감지, 복구 중|Geänderte Ruheeinstellung wird wiederhergestellt|Restauration du réglage de veille modifié|Restaurando el ajuste de reposo modificado|Restaurando o ajuste de repouso alterado
+禁睡设置已重新验证|Sleep prevention verified again|スリープ防止を再確認しました|잠자기 방지 재확인 완료|Ruhezustand erneut verhindert|Blocage de veille revérifié|Prevención de reposo verificada de nuevo|Prevenção de repouso verificada novamente
+合盖亮屏|Panel on lid close|閉じた時の画面|덮개를 닫을 때 화면|Display beim Zuklappen|Écran à la fermeture|Pantalla al cerrar|Tela ao fechar
+仅内屏 · 已请求常亮|Built-in only · Display requested on|内蔵画面のみ・点灯を要求済み|내장 화면만 · 켜짐 유지 요청됨|Nur internes Display · Ein angefordert|Écran intégré seul · Maintien demandé|Solo pantalla integrada · Encendido solicitado|Só tela integrada · Tela ligada solicitada
+已提前请求|Requested in advance|事前に要求済み|사전 요청됨|Vorab angefordert|Demande anticipée|Solicitud anticipada|Pedido antecipado
+合盖时核对|Check at lid close|閉じた時に確認|덮개를 닫을 때 확인|Prüfung beim Zuklappen|Contrôle à la fermeture|Verificar al cerrar|Verificar ao fechar
+请同时开启常驻和常亮|Enable both switches|両方をオンにしてください|두 스위치 모두 켜기|Beide Schalter aktivieren|Activer les deux options|Activa ambas opciones|Ative as duas opções
+屏幕常亮|Display on|画面常時オン|화면 켜기|Display an|Écran allumé|Pantalla activa|Tela acesa
+防止休眠|Stay awake|スリープ防止|잠자기 방지|Wach halten|Rester actif|Sin reposo|Sem repouso
+开盖|Open|開|열림|Offen|Ouvert|Abierta|Aberta
+合盖中|Closed|閉|닫힘|Zu|Fermé|Cerrada|Fechada
+内屏在线|Panel on|内蔵オン|내장 켜짐|Intern an|Écran actif|Panel activo|Tela ativa
+内屏断开|Panel off|内蔵オフ|내장 꺼짐|Intern aus|Écran off|Sin panel|Sem painel
+总功耗|Power|消費電力|소비 전력|Leistung|Puissance|Consumo|Potência
+智能曲线|Fan curve|温度曲線|온도 곡선|Kurve|Courbe|Curva|Curva
+风扇全速|Full speed|全速|최대 속도|Vollgas|Plein régime|Al máximo|Máxima
+取消满速|Stop max|全速解除|최대 해제|Beenden|Arrêter|Desactivar|Desativar
+内屏供电中断|Panel power interruption|内蔵画面が一時消灯|내장 화면 전원 중단|Display kurz ohne Strom|Alimentation de l’écran coupée|Corte de energía del panel|Corte de energia da tela
+内屏断电|Panel power off|内蔵消灯|내장 화면 꺼짐|Display aus|Écran éteint|Panel apagado|Tela apagada
+主窗口|Main window|メイン画面|메인 창|Hauptfenster|Fenêtre principale|Ventana principal|Janela principal
+无休眠记录|No sleep logged|スリープ記録なし|잠자기 기록 없음|Kein Ruhezustand erfasst|Aucune veille notée|Sin reposo registrado|Sem repouso registrado
+已记录系统休眠|Sleep recorded|スリープを記録|잠자기 기록됨|Ruhezustand erkannt|Mise en veille notée|Reposo registrado|Repouso registrado
+合盖监测中|Monitoring lid|ふたを監視中|덮개 감시 중|Wird beobachtet|Suivi en cours|En observación|Monitorando
+内屏状态未知|Panel state unknown|内蔵画面は不明|내장 화면 확인 불가|Displaystatus unbekannt|État de l’écran inconnu|Estado desconocido|Estado desconhecido
+经典 1.0.2|Classic 1.0.2|従来の方式 1.0.2|기존 방식 1.0.2|Klassisch 1.0.2|Classique 1.0.2|Clásico 1.0.2|Clássico 1.0.2
+提前检测|Early detection|事前検出|사전 감지|Früherkennung|Détection anticipée|Detección anticipada|Detecção antecipada

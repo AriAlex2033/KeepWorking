@@ -1,0 +1,62 @@
+好|OK|OK|확인|OK|OK|Aceptar|OK
+管理工作模式|Manage Modes|作業モードを管理|작업 모드 관리|Modi verwalten|Gérer les modes|Gestionar modos|Gerenciar modos
+自定义|Custom|カスタム|사용자 설정|Eigene|Personnalisé|Personalizado|Personalizado
+日间模式|Light Mode|ライトモード|라이트 모드|Hell|Mode clair|Modo claro|Modo claro
+夜间模式|Dark Mode|ダークモード|다크 모드|Dunkel|Mode sombre|Modo oscuro|Modo escuro
+隐藏小熊猫|Hide Red Panda|レッサーパンダを隠す|레서판다 가리기|Kleinen Panda ausblenden|Masquer le panda roux|Ocultar panda rojo|Ocultar panda-vermelho
+显示小熊猫|Show Red Panda|レッサーパンダを表示|레서판다 보기|Kleinen Panda einblenden|Afficher le panda roux|Mostrar panda rojo|Mostrar panda-vermelho
+保持屏幕常亮|Keep Display On|画面を常にオンにする|화면 항상 켜기|Display anlassen|Garder l’écran allumé|Mantener pantalla encendida|Manter a tela ligada
+永不休眠|Keep Awake|スリープを防ぐ|잠자기 방지|Wach halten|Empêcher la veille|Evitar el reposo|Evitar o repouso
+电脑合盖也不休眠。|Stay awake with the lid closed.|ふたを閉じてもスリープしません。|덮개를 닫아도 잠들지 않아요.|Bleibt zugeklappt wach.|Reste actif, même fermé.|Sigue activo con la tapa cerrada.|Ativo com a tampa fechada.
+电脑合盖屏幕也常亮。|Stays on with the lid closed.|ふたを閉じても画面は点灯。|덮어도 화면이 켜져 있어요.|Bleibt zugeklappt an.|Écran allumé, même fermé.|Sigue encendida al cerrar.|Acesa com a tampa fechada.
+合盖常亮需同时开启“永不休眠”。连接外屏时，内屏可能先短暂熄灭再亮起。|Also turn on Keep Awake to keep the display on with the lid closed. With an external display connected, the built-in display may briefly go dark.|ふたを閉じても画面を点灯させるには、「スリープを防ぐ」もオンにしてください。外部ディスプレイの接続時は内蔵画面が一瞬消えることがあります。|덮어도 화면을 켜 두려면 잠자기 방지도 켜세요. 외장 디스플레이를 연결하면 내장 화면이 잠시 꺼질 수 있습니다.|Aktiviere zusätzlich „Wach halten“, damit das Display beim Zuklappen anbleibt. Mit externem Monitor kann das interne Display kurz ausgehen.|Activez aussi « Empêcher la veille » pour garder l’écran allumé une fois le Mac fermé. Si un écran externe est connecté, l’écran intégré peut s’éteindre brièvement.|Activa también «Evitar el reposo» para mantener la pantalla encendida al cerrar la tapa. Si hay un monitor externo, la pantalla integrada puede apagarse un instante.|Ative também “Evitar o repouso” para manter a tela acesa com a tampa fechada. Com um monitor externo, a tela integrada pode apagar por um instante.
+合盖运行时，请注意保持通风。放入密闭背包可能导致电脑过热。|Keep your Mac ventilated when it runs with the lid closed. It may overheat in a closed backpack.|ふたを閉じたまま使用するときは通気を確保してください。密閉したバッグの中ではMacが過熱するおそれがあります。|덮개를 닫고 사용할 때는 통풍이 잘되도록 하세요. 밀폐된 가방에 넣으면 Mac이 과열될 수 있습니다.|Achte bei zugeklapptem Mac auf gute Belüftung. Im geschlossenen Rucksack kann er überhitzen.|Veillez à bien aérer votre Mac lorsqu’il fonctionne capot fermé. Il peut surchauffer dans un sac à dos fermé.|Mantén el Mac bien ventilado si lo usas con la tapa cerrada. Puede sobrecalentarse en una mochila cerrada.|Mantenha o Mac ventilado ao usá-lo com a tampa fechada. Ele pode superaquecer em uma mochila fechada.
+恢复系统设置|Restore System Settings|システム設定を元に戻す|시스템 설정 복원|Systemeinstellungen wiederherstellen|Rétablir les réglages système|Restaurar ajustes del sistema|Restaurar ajustes do sistema
+实时状态|Live Status|現在の状態|실시간 상태|Aktueller Status|État en direct|Estado actual|Estado atual
+刷新|Refresh|更新|새로 고침|Aktualisieren|Actualiser|Actualizar|Atualizar
+系统禁睡|System sleep prevention|システムのスリープ防止|시스템 잠자기 방지|Ruhezustand verhindern|Blocage de la veille|Bloqueo del reposo|Bloqueio do repouso
+已开启|On|オン|켬|Ein|Activé|Activado|Ativado
+已关闭|Off|オフ|끔|Aus|Désactivé|Desactivado|Desativado
+亮屏请求|Display request|画面点灯要求|화면 켜기 요청|Display-Anfrage|Demande d’écran actif|Solicitud de pantalla|Solicitação de tela
+机盖|Lid|ふた|덮개|Deckel|Capot|Tapa|Tampa
+内屏|Built-in display|内蔵ディスプレイ|내장 화면|Internes Display|Écran intégré|Pantalla integrada|Tela integrada
+外接显示器|External displays|外部ディスプレイ|외장 디스플레이|Externe Displays|Écrans externes|Pantallas externas|Monitores externos
+网络|Network|ネットワーク|네트워크|Netzwerk|Réseau|Red|Rede
+供电|Power source|電源|전원|Stromversorgung|Alimentation|Alimentación|Fonte de energia
+背光未验证。内屏状态仅代表系统报告。|Backlight unverified. Built-in display status is reported by macOS.|バックライトは未確認です。内蔵画面の状態はmacOSの報告に基づきます。|백라이트는 확인되지 않았습니다. 내장 화면 상태는 macOS에서 보고한 정보입니다.|Hintergrundbeleuchtung ungeprüft. Der Status des internen Displays stammt von macOS.|Rétroéclairage non vérifié. L’état de l’écran intégré est celui signalé par macOS.|Retroiluminación sin verificar. El estado de la pantalla integrada lo indica macOS.|Retroiluminação não verificada. O estado da tela integrada é informado pelo macOS.
+低电量停止常驻|Stop keeping awake on low battery|バッテリー残量低下時に解除|배터리가 부족하면 잠자기 방지 중지|Bei niedrigem Akkustand beenden|Arrêter si la batterie est faible|Detener con batería baja|Parar com bateria fraca
+总览|Overview|概要|개요|Übersicht|Aperçu|Resumen|Visão geral
+常驻控制|Keep Awake|スリープ制御|잠자기 제어|Ruhezustand|Veille|Reposo|Repouso
+风扇控制|Fans|ファン制御|팬 제어|Lüfter|Ventilateurs|Ventiladores|Ventoinhas
+运行记录|Activity Log|動作履歴|활동 기록|Verlauf|Historique|Registro|Histórico
+提示词|Prompts|プロンプト|프롬프트|Prompts|Prompts|Prompts|Prompts
+设置|Settings|設定|설정|Einstellungen|Réglages|Ajustes|Ajustes
+日常使用|Everyday|日常使い|일상 사용|Alltag|Quotidien|Uso diario|Uso diário
+AI 持续工作|Continuous AI|AI連続稼働|AI 연속 작업|KI-Dauerbetrieb|IA en continu|IA continua|IA contínua
+夜间下载|Overnight Downloads|夜間ダウンロード|야간 다운로드|Nachtdownloads|Téléchargement de nuit|Descarga nocturna|Download noturno
+视频渲染|Video Rendering|動画レンダリング|동영상 렌더링|Videorendering|Rendu vidéo|Renderizado de vídeo|Renderização de vídeo
+极限性能|Peak Performance|最高性能|최고 성능|Maximalleistung|Performance maximale|Máximo rendimiento|Desempenho máximo
+打开主窗口|Open Main Window|メインウインドウを開く|메인 윈도우 열기|Hauptfenster öffnen|Ouvrir la fenêtre principale|Abrir ventana principal|Abrir janela principal
+此设备仅监测风扇，转速仍由系统控制。|Fan monitoring only on this Mac. macOS still controls fan speed.|このMacではファンの監視のみ可能です。回転数は引き続きmacOSが制御します。|이 Mac에서는 팬 모니터링만 가능합니다. 팬 속도는 macOS가 계속 제어합니다.|Auf diesem Mac ist nur Lüfterüberwachung möglich. macOS regelt weiter die Drehzahl.|Sur ce Mac, seul le suivi est disponible. macOS gère toujours la vitesse des ventilateurs.|En este Mac solo se pueden supervisar los ventiladores. macOS sigue controlando la velocidad.|Este Mac permite apenas monitorar as ventoinhas. O macOS ainda controla a rotação.
+已持续运行|Running for|連続稼働時間|연속 실행 시간|Laufzeit|En activité depuis|En ejecución desde hace|Em execução há
+仅保持亮屏|Display only|画面点灯のみ|화면만 켜짐|Nur Display|Écran seul|Solo pantalla|Só a tela
+待机中|Standby|待機中|대기 중|Bereit|En attente|En espera|Em espera
+操作未完成|Action incomplete|操作が未完了です|작업 미완료|Vorgang nicht abgeschlossen|Opération inachevée|Acción incompleta|Ação incompleta
+需要恢复系统设置|System settings need restoring|システム設定の復元が必要です|시스템 설정 복원 필요|Systemeinstellungen wiederherstellen|Réglages système à rétablir|Hay que restaurar los ajustes|Restaure os ajustes do sistema
+正在开启|Starting…|開始中…|시작 중…|Startet …|Démarrage…|Iniciando…|Iniciando…
+正在恢复|Restoring…|復元中…|복원 중…|Wird wiederhergestellt …|Rétablissement…|Restaurando…|Restaurando…
+CPU 温度|CPU Temp|CPU温度|CPU 온도|CPU-Temperatur|Temp. CPU|Temp. CPU|Temp. CPU
+GPU 温度|GPU Temp|GPU温度|GPU 온도|GPU-Temperatur|Temp. GPU|Temp. GPU|Temp. GPU
+电量|Battery|バッテリー|배터리|Akku|Batterie|Batería|Bateria
+CPU 占用|CPU Usage|CPU使用率|CPU 사용률|CPU-Auslastung|Utilisation CPU|Uso de CPU|Uso da CPU
+活跃内存|Active Memory|使用中のメモリ|활성 메모리|Aktiver Speicher|Mémoire active|Memoria activa|Memória ativa
+本次运行|Session Time|今回の稼働時間|세션 시간|Sitzungsdauer|Durée de session|Duración de sesión|Tempo de sessão
+合盖时长|Lid Closed For|ふたを閉じた時間|덮개 닫힌 시간|Zugeklappt seit|Capot fermé depuis|Tapa cerrada|Tampa fechada
+最近异常|Last Issue|直近の問題|최근 문제|Letztes Problem|Dernier incident|Último problema|Último problema
+编辑卡片|Edit Cards|カードを編集|카드 편집|Karten bearbeiten|Modifier les cartes|Editar tarjetas|Editar cartões
+最近动态|Recent Activity|最近の動作|최근 활동|Letzte Aktivitäten|Activité récente|Actividad reciente|Atividade recente
+全部记录|Full Log|すべての履歴|전체 기록|Gesamter Verlauf|Tout l’historique|Todo el registro|Histórico completo
+暂无记录|No events yet|履歴はまだありません|아직 기록 없음|Noch keine Ereignisse|Aucun événement|Sin eventos aún|Nenhum evento
+你去休息，我继续干！|Take a break, I’ve got this!|ひと休みして。あとは任せて！|좀 쉬어요. 제가 할게요!|Mach Pause, ich übernehme!|Repose-toi, je m’en charge !|¡Descansa, yo me encargo!|Pode descansar, eu cuido disso!
+准备就绪！|Ready to go!|準備完了！|준비 완료!|Bereit!|Tout est prêt !|¡Todo listo!|Tudo pronto!
+小熊猫|Red panda|レッサーパンダ|레서판다|Kleiner Panda|Panda roux|Panda rojo|Panda-vermelho

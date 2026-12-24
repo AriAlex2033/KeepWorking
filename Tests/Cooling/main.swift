@@ -1,0 +1,469 @@
+import Foundation
+import CoreGraphics
+
+private var assertions = 0
+private func check(_ require: @autoclosure () -> Bool, _ message: String = "", line: Int = #line) {
+    assertions += 1
+    if !require() { fatalError("Cooling test line \(line) \(message)") }
+}
+
+let range = 1350...5777
+let now = Date(timeIntervalSinceReferenceDate: 700_000_000)
+let duo = [range, 1500...5900]
+
+final class SimulatedBoard: CoolingDevice {
+    var state = CoolingSample(captured: now, cpu: 66, gpu: 62, fanCount: 2, speeds: [1400,1550],
+                              targets: [1500,1800], limits: duo, modes: [0,0], testMode: 0)
+    var allow = true
+    var expected = duo
+    var writeFailure: Int?
+    var delayedLane: Int?
+    var delayedPending = false
+    var preventRelease = false
+    var writes = 0
+    func sample() -> CoolingSample { state }
+    func verified(_ ranges: [ClosedRange<Int>]) -> Bool { allow && ranges == expected }
+    func manual(_ lane: Int, _ enabled: Bool) -> Bool {
+        writes += 1
+        if lane == delayedLane {
+            if enabled { delayedPending=true; return false }
+            delayedPending=false
+        }
+        if !enabled && preventRelease { return false }
+        state.modes[lane] = enabled ? 1 : 0
+        return true
+    }
+    func set(_ lane: Int, rpm: Int) -> Bool {
+        writes += 1
+        guard writeFailure != lane, state.limits[lane].contains(rpm) else { return false }
+        state.targets[lane] = rpm
+        return true
+    }
+}
+
+final class MemoryLease: CoolingJournal {
+    var record: CoolingLease?
+    var failWrite = false
+    var pending: Bool { record != nil }
+    func read() -> CoolingLease? { record }
+    func write(_ claim: CoolingLease) -> Bool {
+        if failWrite { return false }
+        record = claim
+        return true
+    }
+    func clear() -> Bool { record = nil; return true }
+}
+
+func testCurves() {
+    check(CoolingProfile.shared(duo) == 1500...5777)
+    check(CoolingProfile.shared([1200...1500,1600...2000]) == nil)
+    for i in 0..<5 {
+        let curve = CoolingCurve.preset(i, in: 1000...6000)
+        for (j, percent) in CoolingCurve.presetValues[i].enumerated() {
+            check(curve.rpm(at: 40 + Double(j)*10) == 1000 + Double(percent)*50)
+        }
+        check(curve.rpm(at: -20) == curve.points.first!.rpm)
+        check(curve.rpm(at: 120) == 6000)
+        var y = 0.0
+        for degree in 200...1100 {
+            let next = curve.rpm(at: Double(degree)/10)
+            check(next >= y && next <= 6000)
+            y = next
+        }
+    }
+    var c = CoolingCurve(points: [
+        .init(temperature: 35, rpm: 1000, kind: .line), .init(temperature: 85, rpm: 6000)
+    ])
+    check(c.rpm(at: 60) == 3500)
+    c.points[0].kind = .bezier
+    c.points[0].right = CGPoint(x: 999, y: -2500)
+    c.points[1].kind = .bezier
+    c.points[1].left = CGPoint(x: 0, y: 24000)
+    c.normalize(in: range)
+    check(c.handles(at: 0).right == CGPoint(x: 60,y: 1350))
+    check(c.handles(at: 1).left == CGPoint(x: 60,y: 5777))
+    c.points[0].right = CGPoint(x: 36, y: 4500)
+    c.points[1].left = CGPoint(x: 78, y: 5100)
+    // Sample the parametric Bezier at t=0.5, then invert its non-linear x.
+    let x = 462.0 / 8
+    let y = 35927.0 / 8
+    check(abs(c.rpm(at: x) - y) < 0.001)
+    var bad = CoolingProfile()
+    bad.curves[0].points[1].rpm = .nan
+    check(!bad.wellFormed)
+    bad.curves[0].points[1].rpm = 20
+    check(!bad.wellFormed)
+    bad.curves = []
+    check(!bad.wellFormed)
+    var p = CoolingProfile()
+    p.mode = .full
+    check(p.requested(at: 55, ranges: duo) == [5777,5900])
+    p.mode = .fixed
+    p.fixed = [1300,5850]
+    check(p.requested(at: 55, ranges: duo) == [1500,1500])
+    p.linked = false
+    check(p.requested(at: 55, ranges: duo) == [1350,5850])
+    check(CoolingResponse.fast.limitingDrop(from: 5900, to: 1000, over: 1) == 5550)
+    check(CoolingResponse.gentle.limitingDrop(from: 5900, to: 1000, over: 1) == 5810)
+    check(CoolingResponse.gentle.limitingDrop(from: 1000, to: 5900, over: 1) == 5900)
+}
+
+func testController() {
+    let suite = "local.ari.LidStay.Tests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let cooling = CoolingController(defaults: defaults, monitoring: false)
+    check(!cooling.canControl && cooling.mode == .automatic)
+    var p = cooling.preset(4)
+    p.name = "Custom"
+    check(cooling.save(p))
+    check(cooling.saved == [p])
+    check(!cooling.replaceProfiles([p,p]))
+    check(cooling.saved == [p])
+    var rejected = p
+    rejected.curves[0].points.removeAll()
+    check(!cooling.save(rejected))
+    let second = CoolingController(defaults: defaults, monitoring: false)
+    check(second.saved == [p])
+    second.remove(p.id)
+    check(second.saved.isEmpty)
+    cooling.applyPreset(3)
+    check(cooling.draft.name == "视频创作")
+    cooling.fullSpeed()
+    check(cooling.mode == .automatic)
+    cooling.automatic()
+    cooling.shutdown()
+    second.shutdown()
+    check(CoolingReader.temperatureReading(40) == nil)
+    check(CoolingReader.temperatureReading(40, aggregate: true) == 40)
+    check(CoolingReader.temperatureReading(1.90) == nil)
+    check(CoolingReader.temperatureReading(.infinity) == nil)
+    check(CoolingReader.temperatureReading(75.16) == 75.16)
+}
+
+func testSafety() {
+    let device = SimulatedBoard(), journal = MemoryLease()
+    let controller = CoolingRegulator(device, journal)
+    var full = CoolingProfile()
+    full.mode = .full
+    check(device.state.temperature(.average) == 64)
+    check(device.state.temperature(.hotspot) == 66)
+    device.allow = false
+    check(!controller.refresh(full, now: now) && device.writes == 0)
+    device.allow = true
+    device.state.modes = [1,0]
+    check(!controller.refresh(full, now: now) && device.writes == 0)
+    device.state.modes = [0,0]
+    device.state.testMode = 1
+    check(!controller.refresh(full, now: now) && device.writes == 0)
+    device.state.testMode = 0
+    check(!controller.refresh(full, now: now.addingTimeInterval(5)) && device.writes == 0)
+    journal.failWrite = true
+    check(!controller.refresh(full, now: now) && device.writes == 0)
+    journal.failWrite = false
+    device.writeFailure = 1
+    check(!controller.refresh(full, now: now))
+    check(!journal.pending && device.state.modes == [0,0])
+    device.writeFailure = nil
+    check(controller.refresh(full, now: now))
+    check(device.state.targets == [5777,5900] && device.state.modes == [1,1])
+    let writes = device.writes
+    check(controller.refresh(full, now: now.addingTimeInterval(1)) && device.writes == writes)
+    device.state.gpu = nil
+    check(!controller.refresh(full, now: now.addingTimeInterval(2)))
+    check(device.state.modes == [0,0] && !journal.pending)
+    device.state.gpu = 52
+    check(controller.refresh(full, now: now))
+    controller.watchdog(now: now.addingTimeInterval(6), pressure: .nominal)
+    check(device.state.modes == [0,0] && !controller.active)
+    check(controller.refresh(full, now: now))
+    controller.watchdog(now: now, pressure: .critical)
+    check(device.state.modes == [0,0] && !controller.active)
+    check(controller.refresh(full, now: now))
+    device.preventRelease = true
+    check(!controller.release() && journal.pending)
+    device.preventRelease = false
+    let restarted = CoolingRegulator(device, journal)
+    restarted.watchdog(now: now, pressure: .nominal)
+    check(device.state.modes == [0,0] && !journal.pending)
+    check(restarted.refresh(full, now: now))
+    device.state.targets[1] = 3300
+    check(!restarted.refresh(full, now: now.addingTimeInterval(1)))
+    check(device.state.modes == [0,1] && device.state.targets[1] == 3300)
+    device.state.modes = [0,0]
+    check(restarted.refresh(full, now: now))
+    for second in 1...10 {
+        device.state.captured = now.addingTimeInterval(Double(second))
+        check(restarted.refresh(full, now: device.state.captured))
+    }
+    device.state.captured = now.addingTimeInterval(11)
+    check(!restarted.refresh(full, now: device.state.captured))
+    check(device.state.modes == [0,0] && !journal.pending)
+}
+
+testCurves()
+testController()
+testSafety()
+
+
+private func dualBoard(at clock:Date = now) -> SimulatedBoard {
+    let result = SimulatedBoard()
+    result.expected = [range,range]
+    result.state.limits = [range,range]
+    result.state.localLayout = true
+    result.state.captured = clock
+    return result
+}
+
+func testTrial() {
+    var full = CoolingProfile()
+    full.mode = .full
+    check(CoolingCapability.candidate([range,range],machine:"Mac16,5",build:"26B131"))
+    check(!CoolingCapability.candidate([range,range],machine:"Mac16,5",build:"26B132"))
+    check(!CoolingCapability.candidate([range,range],machine:"Mac16,4",build:"26B131"))
+    check(!CoolingCapability.candidate(duo,machine:"Mac16,5",build:"26B131"))
+    for mode in 0...15 {
+        let b = dualBoard(), j = MemoryLease()
+        let trial = CoolingTrial(b,journal:j)
+        func step(_ t:Double, _ request:CoolingCommand = .apply(full)) -> CoolingReply {
+            b.state.captured = now.addingTimeInterval(t)
+            return trial.step(request,at:b.state.captured)
+        }
+        switch mode {
+        case 0:
+            check(step(0,.check) == .probing)
+            check(b.state.targets == [1950,2250])
+            check(step(1,.check) == .probing)
+            b.state.speeds = [1650,1750]
+            check(step(2,.check) == .testPassed)
+            check(step(3) == .disconnected)
+        case 1:
+            check(step(0) == .probing)
+            b.state.speeds = [1950,2240]
+            check(step(1.5) == .responding)
+            check(b.state.targets == [5777,5777])
+            b.state.speeds = [5730,5750]
+            check(step(3) == .tracking)
+            var fixed = CoolingProfile()
+            fixed.mode = .fixed
+            fixed.linked = false
+            fixed.fixed = [5700,5650]
+            check(step(4.5,.apply(fixed)) == .tracking)
+            check(b.state.targets == fixed.fixed)
+            b.state.cpu = 108
+            check(step(6,.apply(fixed)) == .limited)
+            check(b.state.targets == [5777,5777])
+            check(step(7.5,.release) == .automatic)
+        case 2:
+            b.state.localLayout = false
+            check(step(0) == .sensors && b.writes == 0)
+        case 3:
+            b.state.gpu = nil
+            check(step(0) == .sensors && b.writes == 0)
+        case 4:
+            b.state.testMode = 1
+            check(step(0) == .occupied && b.writes == 0)
+            b.state.testMode = 0
+        case 5:
+            b.state.modes = [1,0]
+            check(step(0) == .occupied && b.writes == 0)
+            b.state.modes = [0,0]
+        case 6:
+            b.writeFailure = 1
+            check(step(0) == .targetDenied)
+        case 7:
+            check(step(0) == .probing)
+            b.state.speeds = [1950,1600] // A single stalled lane fails the pair.
+            for t in 1...11 { check(step(Double(t)) == .probing) }
+            check(step(12) == .stalled)
+        case 8:
+            check(step(0) == .probing)
+            check(step(6) == .disconnected)
+        case 9:
+            check(step(0) == .probing)
+            b.state.pressure = .serious
+            check(step(1.5) == .sensors)
+        case 10:
+            check(step(0) == .probing)
+            b.preventRelease = true
+            b.state.speeds = b.state.targets
+            check(step(1) == .restoreFailed && j.pending)
+            b.preventRelease = false
+            check(CoolingRegulator(b,j,guardedSession:true).release())
+        case 11:
+            b.state.cpu = 108
+            check(step(0) == .probing && b.state.targets == [5777,5777])
+            b.state.speeds = [2150,2323]
+            check(step(1.5) == .responding)
+            check(step(2,.release) == .automatic)
+        case 12:
+            var bad=full
+            bad.fixed = [-1,-1]
+            check(step(0,.apply(bad)) == .rejected && b.writes==0)
+        case 13:
+            check(step(0) == .probing)
+            check(step(0.1,.release) == .automatic)
+        case 14:
+            var curve = CoolingProfile()
+            curve.adapt(to:b.state.limits)
+            check(step(0,.apply(curve)) == .probing)
+            b.state.speeds=b.state.targets
+            check(step(1,.apply(curve)) == .responding)
+            check(b.state.targets == curve.requested(at:66,ranges:b.state.limits))
+            b.state.speeds=b.state.targets
+            check(step(2,.apply(curve)) == .tracking)
+            b.state.cpu = 79
+            check(step(3,.apply(curve)) == .responding)
+            check(b.state.targets == curve.requested(at:79,ranges:b.state.limits))
+            check(step(4,.release) == .automatic)
+        default:
+            check(step(0) == .probing)
+            b.state.cpu = nil
+            check(step(1) == .sensors)
+        }
+        check(!j.pending && b.state.free,"unreleased trial \(mode)")
+    }
+}
+
+func testTransport() {
+    let id = UUID()
+    check(mkdir(CoolingWire.directory(id),0o700)==0)
+    defer {
+        unlink(CoolingWire.address(id))
+        rmdir(CoolingWire.directory(id))
+    }
+    let server = CoolingWire.socketFD(), client = CoolingWire.socketFD()
+    defer { close(server); close(client) }
+    check(CoolingWire.attach(server,id:id,server:true))
+    check(CoolingWire.prepare(client) && CoolingWire.attach(client,id:id,server:false))
+    let peer = accept(server,nil,nil)
+    check(peer>=0 && CoolingWire.prepare(peer))
+    defer { close(peer) }
+    check(CoolingWire.peer(client,uid:getuid(),pid:getpid()))
+    check(CoolingWire.peer(peer,uid:getuid(),pid:getpid()))
+    check(!CoolingWire.peer(peer,uid:getuid(),pid:getpid()+1))
+    check(!CoolingWire.peer(peer,uid:getuid()+1))
+    let profile = CoolingProfile()
+    check(CoolingWire.send(CoolingCommand.apply(profile),to:client))
+    guard case .apply(let read)? = CoolingWire.receive(CoolingCommand.self,from:peer) else { fatalError("Invalid frame") }
+    check(read==profile)
+    check(CoolingWire.send(CoolingReply.probing,to:peer))
+    check(CoolingWire.receive(CoolingReply.self,from:client) == .probing)
+    var tooLarge = UInt32(CoolingWire.maxMessage+1).bigEndian
+    check(write(peer,&tooLarge,4)==4)
+    check(CoolingWire.receive(CoolingReply.self,from:client) == nil)
+    shutdown(peer,SHUT_RDWR)
+    // A successful send can still be buffered when its peer has disconnected.
+    // A reply, not a local write, is required for an acknowledged command.
+    _ = CoolingWire.send(CoolingCommand.check,to:client)
+    check(CoolingWire.receive(CoolingReply.self,from:client) == nil)
+    shutdown(client,SHUT_WR)
+    check(!CoolingWire.send(CoolingCommand.check,to:client))
+    check(!AuthorizedCoolingSession.intact(URL(fileURLWithPath:"/usr/bin/true")))
+}
+
+testTrial()
+testTransport()
+
+
+private final class SimulatedConnection:CoolingSession {
+    var answer: ((CoolingReply?) -> Void)?
+    var responses: [CoolingReply]=[]
+    var sent: [CoolingCommand]=[]
+    var invalidated = false
+    func authorize(_ completion: @escaping (CoolingReply?) -> Void) { answer=completion }
+    func transmit(_ command: CoolingCommand, reply: @escaping (CoolingReply) -> Void) {
+        sent.append(command)
+        precondition(!responses.isEmpty)
+        reply(responses.removeFirst())
+    }
+    func invalidate() { invalidated=true }
+}
+func testJourney() {
+    let fixture = dualBoard(at:Date()).state
+    guard CoolingCapability.eligible(fixture) else { return }
+    let suite = "local.ari.LidStay.Tests."+UUID().uuidString
+    let preferences = UserDefaults(suiteName:suite)!
+    defer { preferences.removePersistentDomain(forName:suite) }
+    for i in 0..<8 {
+        let link = SimulatedConnection()
+        let c = CoolingController(defaults:preferences, monitoring:false,interactive:i != 7, makeSession:{link})
+        c.receive(fixture)
+        check(c.canControl && c.canTest && !c.busy && !c.canReturn)
+        switch i {
+        case 0:
+            c.testFans()
+            check(c.busy && c.canReturn && !c.canControl)
+            link.answer?(.cancelled)
+            check(c.canControl && !c.canReturn && c.status == tr(CoolingReply.cancelled.key))
+        case 1:
+            c.fullSpeed()
+            c.returnToSystem()
+            link.answer?(nil)
+            check(link.invalidated && link.sent.isEmpty && !c.busy)
+        case 2:
+            c.testFans()
+            link.responses = [.probing,.testPassed]
+            link.answer?(nil)
+            check(c.busy && c.mode == .automatic && !link.invalidated)
+            c.receive(fixture)
+            check(!c.busy && !c.canReturn && link.invalidated && c.status == tr(CoolingReply.testPassed.key))
+        case 3:
+            link.responses = [.probing,.responding,.tracking,.automatic]
+            c.fullSpeed()
+            link.answer?(nil)
+            check(c.busy && c.mode == .automatic)
+            c.receive(fixture)
+            check(c.mode == .full && c.canReturn && c.canControl)
+            c.receive(fixture)
+            check(c.mode == .full && c.status == tr(CoolingReply.tracking.key))
+            var ok=false
+            c.prepareToQuit { ok=$0 }
+            check(link.invalidated && ok && !c.busy && c.mode == .automatic)
+        case 4:
+            link.responses = [.probing,.refused]
+            c.applyPreset(2)
+            link.answer?(nil)
+            c.receive(fixture)
+            check(link.invalidated && !c.busy && c.status == tr(CoolingReply.refused.key))
+        case 5:
+            link.responses = [.probing,.automatic]
+            c.fullSpeed()
+            link.answer?(nil)
+            var invalid = fixture
+            invalid.gpu=nil
+            c.receive(invalid)
+            check(link.invalidated && c.mode == .automatic && !c.canControl)
+        case 6:
+            link.responses = [.probing,.tracking,.tracking,.automatic]
+            var f = c.preset(1)
+            f.mode = .fixed
+            c.apply(f)
+            link.answer?(nil)
+            c.receive(fixture)
+            check(c.mode == .fixed)
+            c.applyPreset(3)
+            check(c.mode == .curve)
+            c.returnToSystem()
+            check(link.sent.count == 4 && link.invalidated && !c.canReturn)
+        default:
+            c.testFans()
+            c.fullSpeed()
+            check(link.answer == nil && link.sent.isEmpty && !c.busy)
+        }
+        c.shutdown()
+    }
+}
+testJourney()
+let script = AuthorizedCoolingSession.approvalScript(source:URL(fileURLWithPath:"/tmp/包含 ' 空格的路径/KWCooling"),uuid:UUID(),hostHash:String(repeating:"c", count:40))
+try script.write(toFile:".build/fan-cache/approval.applescript",atomically:true,encoding:.utf8)
+
+
+for side in 0...1 {
+    let b=dualBoard(), journal=MemoryLease()
+    b.delayedLane=side
+    let trial=CoolingTrial(b,journal:journal)
+    check(trial.step(.check,at:now) == .modeDenied)
+    check(!b.delayedPending && b.state.free && !journal.pending)
+}
+print("Cooling: \(assertions) checks passed. Real local sockets, simulated hardware.")

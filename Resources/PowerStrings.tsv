@@ -1,0 +1,78 @@
+Wi-Fi 路径可用|Wi-Fi route available|Wi-Fi 経路あり|Wi-Fi 경로 사용 가능|WLAN-Pfad verfügbar|Chemin Wi-Fi disponible|Ruta Wi-Fi disponible|Rota Wi-Fi disponível
+上次会话待恢复|Previous session needs recovery|前回のセッションの復元が必要です|이전 세션 복구 필요|Vorige Sitzung wiederherstellen|Session précédente à restaurer|Hay que restaurar la sesión anterior|Recupere a sessão anterior
+上次退出未确认|Previous exit unconfirmed|前回の終了を確認できません|이전 종료 미확인|Letztes Beenden unbestätigt|Dernière fermeture non confirmée|Último cierre sin confirmar|Último encerramento não confirmado
+上盖已合上|Lid closed|蓋は閉じています|덮개 닫힘|Deckel geschlossen|Capot fermé|Tapa cerrada|Tampa fechada
+上盖已打开|Lid open|蓋は開いています|덮개 열림|Deckel offen|Capot ouvert|Tapa abierta|Tampa aberta
+上盖状态未知|Lid state unknown|蓋の状態不明|덮개 상태 알 수 없음|Deckelstatus unbekannt|État du capot inconnu|Estado de la tapa desconocido|Estado da tampa desconhecido
+仍在等待系统恢复，请检查授权窗口|Waiting for recovery. Check the authorization window.|復元を待機中です。認証画面をご確認ください。|복구 대기 중입니다. 승인 창을 확인하세요.|Wiederherstellung ausstehend. Bitte Autorisierungsfenster prüfen.|Restauration en attente. Vérifiez la demande d’autorisation.|Esperando la restauración. Comprueba la ventana de autorización.|Aguardando restauração. Verifique a janela de autorização.
+使用原有睡眠设置|Using original sleep settings|元のスリープ設定を使用中|기존 잠자기 설정 사용 중|Ursprüngliche Ruhezustandseinstellungen aktiv|Réglages de veille initiaux actifs|Se usan los ajustes de reposo originales|Usando os ajustes de repouso originais
+供电状态未知|Power source unknown|電源不明|전원 알 수 없음|Stromquelle unbekannt|Alimentation inconnue|Fuente de energía desconocida|Fonte de energia desconhecida
+内屏停止活动|Built-in display became inactive|内蔵画面の動作停止|내장 화면 비활성화|Internes Display wurde inaktiv|Écran intégré devenu inactif|Pantalla integrada inactiva|Tela integrada inativa
+内屏在线且活动|Built-in display online and active|内蔵画面はオンラインで動作中|내장 화면 연결 및 활성|Internes Display online und aktiv|Écran intégré connecté et actif|Pantalla integrada conectada y activa|Tela integrada conectada e ativa
+内屏在线但未活动|Built-in display online but inactive|内蔵画面は接続済み・非アクティブ|내장 화면 연결됨, 비활성|Internes Display online, inaktiv|Écran intégré connecté, inactif|Pantalla integrada conectada, inactiva|Tela integrada conectada, inativa
+内屏已上线|Built-in display came online|内蔵画面がオンラインに|내장 화면 온라인|Internes Display ist online|Écran intégré connecté|Pantalla integrada conectada|Tela integrada conectada
+内屏已恢复活动|Built-in display activity restored|内蔵画面の動作が復帰|내장 화면 활성 복구|Internes Display wieder aktiv|Activité de l’écran intégré rétablie|Actividad de pantalla restaurada|Atividade da tela restaurada
+内屏已活动|Built-in display became active|内蔵画面がアクティブに|내장 화면 활성화|Internes Display aktiviert|Écran intégré actif|Pantalla integrada activa|Tela integrada ativa
+内屏已离线|Built-in display went offline|内蔵画面がオフラインに|내장 화면 오프라인 전환|Internes Display getrennt|Écran intégré déconnecté|Pantalla integrada desconectada|Tela integrada desconectada
+内屏标识变化，请重新开盖|Display ID changed. Reopen the lid.|画面 ID が変わりました。蓋を開き直してください。|화면 ID가 바뀌었습니다. 덮개를 다시 여세요.|Display-ID geändert. Deckel erneut öffnen.|Identifiant modifié. Rouvrez le capot.|Cambió el ID de pantalla. Vuelve a abrir la tapa.|O ID da tela mudou. Abra a tampa de novo.
+内屏离线|Built-in display offline|内蔵画面はオフライン|내장 화면 오프라인|Internes Display offline|Écran intégré hors ligne|Pantalla integrada sin conexión|Tela integrada offline
+内屏重连请求已接受|Display reconnection accepted|内蔵画面の再接続要求を受理|화면 재연결 요청 수락됨|Display-Neuverbindung akzeptiert|Reconnexion de l’écran acceptée|Reconexión de pantalla aceptada|Reconexão da tela aceita
+内屏重连请求未被接受|Display reconnection declined|内蔵画面の再接続要求を拒否|화면 재연결 요청 거부됨|Display-Neuverbindung abgelehnt|Reconnexion de l’écran refusée|Reconexión de pantalla rechazada|Reconexão da tela recusada
+外接显示器已断开|External display disconnected|外部画面が切断されました|외부 화면 연결 해제|Externes Display getrennt|Écran externe déconnecté|Pantalla externa desconectada|Tela externa desconectada
+外接显示器已连接|External display connected|外部画面を接続|외부 화면 연결됨|Externes Display verbunden|Écran externe connecté|Pantalla externa conectada|Tela externa conectada
+屏幕已锁定|Screen locked|画面ロック中|화면 잠김|Bildschirm gesperrt|Écran verrouillé|Pantalla bloqueada|Tela bloqueada
+已关闭常亮请求|Display request turned off|画面点灯要求を解除|화면 유지 요청 해제|Display-Anforderung deaktiviert|Maintien de l’écran désactivé|Solicitud de pantalla desactivada|Solicitação de tela desativada
+已到低电量阈值，已暂停常驻和常亮|Low battery. Both requests stopped.|電池残量低下のため両方の要求を停止|배터리 부족으로 두 요청 중지|Akkugrenze erreicht. Beide Anforderungen gestoppt.|Batterie faible. Les deux demandes ont été arrêtées.|Batería baja. Se detuvieron ambas solicitudes.|Bateria fraca. Ambas as solicitações foram interrompidas.
+已取消授权|Authorization canceled|認証をキャンセル|승인 취소됨|Autorisierung abgebrochen|Autorisation annulée|Autorización cancelada|Autorização cancelada
+已合盖|Lid closed|蓋を閉じました|덮개 닫음|Deckel geschlossen|Fermeture du capot|Se cerró la tapa|Tampa fechada
+已开盖|Lid opened|蓋を開きました|덮개 열림|Deckel geöffnet|Ouverture du capot|Se abrió la tapa|Tampa aberta
+已恢复原值，系统原本已禁睡|Original value restored. Sleep was already disabled.|元のスリープ無効設定に復元済み|원래 잠자기 비활성 상태 복원|Ruhezustand war bereits deaktiviert. Originalwert wiederhergestellt.|Réglage restauré. La veille était déjà désactivée.|Valor restaurado. El reposo ya estaba desactivado.|Valor restaurado. O repouso já estava desativado.
+已恢复原来的睡眠设置|Original sleep settings restored|元のスリープ設定に復元済み|기존 잠자기 설정 복원됨|Ursprünglicher Ruhezustand wiederhergestellt|Réglages de veille initiaux restaurés|Ajustes de reposo originales restaurados|Ajustes de repouso originais restaurados
+已有会话正在运行|A session is already running|既にセッションが実行中です|이미 세션이 실행 중입니다|Eine Sitzung läuft bereits|Une session est déjà active|Ya hay una sesión activa|Uma sessão já está ativa
+已请求释放内屏重连|Requested display control release|内蔵画面の制御解除を要求|화면 제어 해제 요청됨|Freigabe des Displays angefordert|Libération de l’écran demandée|Se solicitó liberar la pantalla|Liberação da tela solicitada
+常亮请求失效|Display request expired|画面点灯要求が失効|화면 유지 요청 만료|Display-Anforderung abgelaufen|Demande d’écran expirée|Solicitud de pantalla caducada|Solicitação de tela expirada
+常亮请求失败|Display request failed|画面点灯要求に失敗|화면 유지 요청 실패|Display-Anforderung fehlgeschlagen|Échec du maintien de l’écran|Error en la solicitud de pantalla|Falha na solicitação de tela
+常亮请求已验证|Display request verified|画面点灯要求を確認済み|화면 유지 요청 확인됨|Display-Anforderung bestätigt|Maintien de l’écran confirmé|Solicitud de pantalla verificada|Solicitação de tela verificada
+常驻会话意外结束|Keep-awake session ended unexpectedly|スリープ防止が予期せず終了|잠자기 방지 세션이 예기치 않게 종료됨|Wachhalte-Sitzung unerwartet beendet|Fin inattendue de la session d’éveil|Fin inesperado de la sesión activa|Fim inesperado da sessão ativa
+常驻已开启|Keep-awake enabled|スリープ防止を開始|잠자기 방지 켜짐|Wachhalten aktiviert|Maintien en éveil activé|Mantener activo habilitado|Manter ativo habilitado
+应用已启动|App launched|アプリを起動|앱 시작|App gestartet|App lancée|App iniciada|App iniciado
+应用已退出|App closed|アプリを終了|앱 종료|App beendet|App fermée|App cerrada|App encerrado
+心跳更新失败|Heartbeat failed|ハートビート更新失敗|하트비트 갱신 실패|Statussignal fehlgeschlagen|Échec du signal de suivi|Error de señal periódica|Falha no sinal periódico
+恢复记录未通过安全检查|Recovery record failed validation|復元記録の検証失敗|복구 기록 검증 실패|Wiederherstellungsdaten ungültig|Données de restauration invalides|Registro de recuperación no válido|Registro de recuperação inválido
+无可用网络路径|No network route|ネットワーク経路なし|네트워크 경로 없음|Kein Netzwerkpfad|Aucun chemin réseau|Sin ruta de red|Sem rota de rede
+无法读取显示器状态|Display state unavailable|画面状態を取得できません|화면 상태 확인 불가|Displaystatus nicht verfügbar|État de l’écran indisponible|Estado de pantalla no disponible|Estado da tela indisponível
+显示器已唤醒|Displays woke|画面が復帰|화면 깨어남|Displays reaktiviert|Écrans réveillés|Pantallas reactivadas|Telas reativadas
+显示器已睡眠|Displays slept|画面がスリープ|화면 잠자기|Displays im Ruhezustand|Écrans en veille|Pantallas en reposo|Telas em repouso
+有线网络路径可用|Wired route available|有線ネットワーク経路あり|유선 경로 사용 가능|Kabelnetz verfügbar|Chemin filaire disponible|Ruta por cable disponible|Rota com fio disponível
+未检测互联网|Internet not tested|インターネット未検証|인터넷 미검사|Internet nicht geprüft|Internet non testé|Internet sin verificar|Internet não testada
+未能完成睡眠设置操作|Sleep setting operation failed|スリープ設定操作に失敗|잠자기 설정 실패|Ruhezustand konnte nicht geändert werden|Échec du réglage de veille|Error al ajustar el reposo|Falha no ajuste de repouso
+本系统不支持内屏重连|Display reconnection unavailable|内蔵画面の再接続は非対応|내장 화면 재연결 미지원|Display-Neuverbindung nicht verfügbar|Reconnexion de l’écran indisponible|Reconexión de pantalla no disponible|Reconexão da tela indisponível
+正在恢复原来的睡眠设置|Restoring sleep settings|スリープ設定を復元中|잠자기 설정 복원 중|Ruhezustand wird wiederhergestellt|Restauration des réglages de veille|Restaurando ajustes de reposo|Restaurando ajustes de repouso
+正在核对内屏状态|Checking built-in display|内蔵画面を確認中|내장 화면 확인 중|Internes Display wird geprüft|Vérification de l’écran intégré|Comprobando pantalla integrada|Verificando tela integrada
+正在检测|Checking|確認中|확인 중|Prüfung läuft|Vérification|Comprobando|Verificando
+正在等待内屏响应|Waiting for built-in display|内蔵画面の応答待ち|내장 화면 응답 대기 중|Warte auf internes Display|Attente de l’écran intégré|Esperando a la pantalla integrada|Aguardando tela integrada
+正在读取|Reading|読取中|읽는 중|Wird gelesen|Lecture|Leyendo|Lendo
+正在重试内屏重连|Retrying display connection|内蔵画面の再接続を再試行中|화면 재연결 재시도 중|Neuer Verbindungsversuch|Nouvelle tentative de connexion|Reintentando la conexión|Tentando reconectar
+热压力变化|Thermal pressure changed|熱負荷が変化|열 상태 변경|Wärmebelastung geändert|Pression thermique modifiée|Cambio de presión térmica|Alteração da pressão térmica
+热压力过高，已暂停常驻和常亮|Thermal pressure high. Both requests stopped.|熱負荷が高いため両方の要求を停止|높은 열 상태로 두 요청 중지|Hohe Wärmebelastung. Beide Anforderungen gestoppt.|Pression thermique élevée. Les deux demandes sont arrêtées.|Presión térmica alta. Se detuvieron ambas solicitudes.|Pressão térmica alta. Ambas as solicitações foram interrompidas.
+状态采样|Status sample|状態サンプル|상태 샘플|Statusmessung|Échantillon d’état|Muestra de estado|Amostra de estado
+电池供电|On battery|バッテリー駆動|배터리 전원|Akkubetrieb|Sur batterie|Con batería|Na bateria
+电源供电|On AC power|電源接続中|외부 전원|Netzbetrieb|Sur secteur|Con corriente|Na tomada
+睡眠原值未通过验证|Original sleep setting not verified|元のスリープ設定を確認できません|기존 잠자기 설정 미확인|Ursprünglicher Ruhezustand unbestätigt|Réglage de veille initial non vérifié|Ajuste original de reposo sin verificar|Ajuste original de repouso não verificado
+系统即将睡眠|System preparing to sleep|システムがスリープに移行|시스템 잠자기 준비|System geht in den Ruhezustand|Mise en veille du système|Sistema entrando en reposo|Sistema entrando em repouso
+系统原本已禁睡，结束后保留原值|Sleep was already disabled. This will be preserved.|元のスリープ無効設定を保持します|기존 잠자기 비활성 상태를 유지합니다|Ruhezustand war bereits deaktiviert und bleibt es.|Veille déjà désactivée. Ce réglage sera conservé.|El reposo ya estaba desactivado. Se conservará.|O repouso já estava desativado e será mantido.
+系统已唤醒|System woke|システムが復帰|시스템 깨어남|System aufgewacht|Système réveillé|Sistema reactivado|Sistema reativado
+系统禁睡已读回验证|System sleep prevention verified|システムのスリープ防止を確認済み|시스템 잠자기 방지 확인됨|Ruhezustandssperre bestätigt|Blocage de la veille vérifié|Prevención de reposo verificada|Bloqueio de repouso verificado
+系统禁睡未通过验证|Sleep prevention not confirmed|スリープ防止を確認できません|잠자기 방지 미확인|Ruhezustandssperre unbestätigt|Blocage de la veille non confirmé|Prevención de reposo sin confirmar|Bloqueio de repouso não confirmado
+网络路径可用|Network route available|ネットワーク経路あり|네트워크 경로 사용 가능|Netzwerkpfad verfügbar|Chemin réseau disponible|Ruta de red disponible|Rota de rede disponível
+请开盖一次以识别内屏|Open the lid once to identify the display.|内蔵画面の識別のため一度蓋を開けてください。|내장 화면을 감지하려면 덮개를 한 번 여세요.|Zur Erkennung einmal den Deckel öffnen.|Ouvrez le capot pour identifier l’écran.|Abre la tapa para identificar la pantalla.|Abra a tampa para identificar a tela.
+请授权临时修改睡眠设置|Authorize a temporary change to sleep settings.|スリープ設定の一時変更を許可してください。|잠자기 설정 임시 변경을 승인하세요.|Vorübergehende Änderung der Ruheeinstellungen zulassen.|Autorisez la modification temporaire de la veille.|Autoriza el cambio temporal del reposo.|Autorize o ajuste temporário do repouso.
+请授权恢复睡眠设置|Authorize sleep setting recovery.|スリープ設定の復元を許可してください。|잠자기 설정 복원을 승인하세요.|Wiederherstellung der Ruheeinstellungen zulassen.|Autorisez le rétablissement de la veille.|Autoriza la restauración del reposo.|Autorize a restauração do repouso.
+请求保持屏幕常亮|Display stay-on requested|画面の点灯維持を要求|화면 켜짐 유지 요청|Bildschirmaktivität angefordert|Maintien de l’écran demandé|Se solicitó mantener la pantalla activa|Solicitado manter a tela ativa
+采样中断，期间状态未知|Sampling gap. State unknown.|サンプル中断中の状態は不明です|샘플 공백 동안 상태 알 수 없음|Messlücke. Zustand unbekannt.|Interruption des mesures. État inconnu.|Intervalo sin muestras. Estado desconocido.|Intervalo sem amostras. Estado desconhecido.
+释放内屏重连失败|Display control release failed|内蔵画面の制御解除失敗|화면 제어 해제 실패|Display-Freigabe fehlgeschlagen|Échec de la libération de l’écran|Error al liberar la pantalla|Falha ao liberar a tela
+锁屏已结束|Screen unlocked|画面ロック解除|화면 잠금 해제|Bildschirm entsperrt|Écran déverrouillé|Pantalla desbloqueada|Tela desbloqueada
+防休眠请求失效|Keep-awake request expired|スリープ防止要求が失効|잠자기 방지 요청 만료|Wachhalte-Anforderung abgelaufen|Demande d’éveil expirée|Solicitud de actividad caducada|Solicitação de ativação expirada
+防休眠请求失败|Keep-awake request failed|スリープ防止要求に失敗|잠자기 방지 요청 실패|Wachhalte-Anforderung fehlgeschlagen|Échec de la demande d’éveil|Error de solicitud de actividad|Falha na solicitação de ativação
+防休眠请求已恢复|Keep-awake request restored|スリープ防止要求が復旧|잠자기 방지 요청 복구|Wachhalte-Anforderung wiederhergestellt|Demande d’éveil rétablie|Solicitud de actividad restaurada|Solicitação de ativação restaurada
+锁屏期间仅保留防闲置休眠请求|Only idle sleep prevention remains while locked|ロック中はアイドルスリープのみ防止します|잠금 중에는 유휴 잠자기 방지만 유지됩니다|Bei gesperrtem Bildschirm wird nur der Ruhezustand bei Inaktivität verhindert|Seule la veille pour inactivité reste bloquée pendant le verrouillage|Durante el bloqueo solo se impide el reposo por inactividad|Com o bloqueio, apenas o repouso por inatividade é impedido

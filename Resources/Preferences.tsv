@@ -1,0 +1,50 @@
+选择功能|Choose Features|機能を選択|기능 선택|Funktionen wählen|Choisir les fonctions|Elegir funciones|Escolher recursos
+设备检测|Device Check|デバイスを確認|기기 확인|Geräteprüfung|Vérification du Mac|Comprobar equipo|Verificar o Mac
+开启常驻时，macOS 会请求管理员授权。|macOS asks for admin approval when you enable Keep Awake.|スリープ防止をオンにすると、macOSが管理者の承認を求めます。|잠자기 방지를 켜면 macOS가 관리자 승인을 요청합니다.|Beim Aktivieren von „Wach halten“ fragt macOS nach der Administratorfreigabe.|macOS demande l’accord d’un administrateur pour empêcher la veille.|macOS pide autorización de administrador para evitar el reposo.|O macOS pede autorização de administrador para evitar o repouso.
+跳过|Skip|スキップ|건너뛰기|Überspringen|Ignorer|Omitir|Pular
+上一步|Back|戻る|이전|Zurück|Retour|Atrás|Voltar
+完成|Done|完了|완료|Fertig|Terminé|Listo|Concluído
+下一步|Next|次へ|다음|Weiter|Suivant|Siguiente|Avançar
+模式名称|Mode Name|モード名|모드 이름|Modusname|Nom du mode|Nombre del modo|Nome do modo
+关闭|Close|閉じる|닫기|Schließen|Fermer|Cerrar|Fechar
+外观|Appearance|外観|화면 모드|Darstellung|Apparence|Aspecto|Aparência
+界面语言|Language|表示言語|언어|Sprache|Langue|Idioma|Idioma
+跟随系统|System|システムに合わせる|시스템 설정|System|Système|Sistema|Sistema
+动效|Animation|アニメーション|애니메이션|Animation|Animation|Animación|Animação
+气泡|Speech Bubbles|吹き出し|말풍선|Sprechblasen|Bulles|Bocadillos|Balões de fala
+启动与菜单栏|Startup & Menu Bar|起動とメニューバー|시작 및 메뉴 막대|Start und Menüleiste|Démarrage et barre des menus|Inicio y barra de menús|Início e barra de menus
+登录时启动|Open at Login|ログイン時に開く|로그인 시 열기|Bei Anmeldung öffnen|Ouvrir à la connexion|Abrir al iniciar sesión|Abrir ao iniciar sessão
+启动后开启常驻|Keep awake on launch|起動時にスリープを防ぐ|앱 실행 시 잠자기 방지|Beim Start wach halten|Empêcher la veille au démarrage|Evitar el reposo al abrir|Evitar o repouso ao abrir
+启动后应用上次风扇配置|Apply last fan profile on launch|起動時に前回のファン設定を適用|시작 시 마지막 팬 설정 적용|Beim Start letztes Lüfterprofil anwenden|Appliquer le dernier profil de ventilation au démarrage|Aplicar el último perfil de ventilación al abrir|Aplicar o último perfil de ventilação ao abrir
+显示 Dock 图标|Show Dock Icon|Dockにアイコンを表示|Dock에 아이콘 표시|Dock-Symbol anzeigen|Afficher l’icône du Dock|Mostrar icono en el Dock|Mostrar ícone no Dock
+菜单栏|Menu Bar|メニューバー|메뉴 막대|Menüleiste|Barre des menus|Barra de menús|Barra de menus
+仅图标|Icon Only|アイコンのみ|아이콘만|Nur Symbol|Icône seule|Solo icono|Só ícone
+温度|Temperature|温度|온도|Temperatur|Température|Temperatura|Temperatura
+温度和转速|Temperature & RPM|温度と回転数|온도 및 회전 속도|Temperatur und Drehzahl|Température et vitesse|Temperatura y RPM|Temperatura e RPM
+悬浮窗|Floating Window|フローティングウインドウ|플로팅 윈도우|Schwebefenster|Fenêtre flottante|Ventana flotante|Janela flutuante
+显示悬浮窗|Show Floating Window|フローティングウインドウを表示|플로팅 윈도우 보기|Schwebefenster anzeigen|Afficher la fenêtre flottante|Mostrar ventana flotante|Mostrar janela flutuante
+置顶|Always on Top|常に手前に表示|항상 위에 표시|Im Vordergrund|Au premier plan|Siempre encima|Sempre à frente
+锁定位置|Lock Position|位置を固定|위치 고정|Position fixieren|Position fixe|Fijar posición|Fixar posição
+紧凑显示|Compact|コンパクト表示|간소하게 보기|Kompakt|Compact|Compacta|Compacta
+快捷键|Shortcuts|キーボードショートカット|단축키|Kurzbefehle|Raccourcis|Atajos|Atalhos
+启用全局快捷键|Enable Global Shortcuts|グローバルショートカットを有効にする|전역 단축키 활성화|Globale Kurzbefehle aktivieren|Activer les raccourcis globaux|Activar atajos globales|Ativar atalhos globais
+快捷键冲突|Shortcut conflict|ショートカットが重複|단축키 충돌|Konflikt|Conflit|Atajo en conflicto|Conflito de atalhos
+配置与权限|Configuration & Permissions|構成と権限|구성 및 권한|Konfiguration und Rechte|Configuration et autorisations|Configuración y permisos|Configuração e permissões
+导出配置|Export Settings|設定を書き出す|설정 내보내기|Einstellungen exportieren|Exporter les réglages|Exportar ajustes|Exportar ajustes
+导入配置|Import Settings|設定を読み込む|설정 가져오기|Einstellungen importieren|Importer les réglages|Importar ajustes|Importar ajustes
+移除风扇辅助程序|Remove Fan Helper|ファン制御ヘルパーを削除|팬 도우미 제거|Lüfterdienst entfernen|Retirer le service de ventilation|Quitar auxiliar de ventilación|Remover auxiliar de ventilação
+本地测试版|Local Test Build|ローカルテスト版|로컬 테스트 버전|Lokale Testversion|Version de test locale|Versión de prueba local|Versão de teste local
+用导入的配置替换本机配置？|Replace current settings with imported settings?|現在の設定を読み込んだ設定で置き換えますか？|가져온 설정으로 현재 설정을 대치할까요?|Aktuelle Einstellungen durch die importierten ersetzen?|Remplacer les réglages actuels par les réglages importés ?|¿Sustituir los ajustes actuales por los importados?|Substituir os ajustes atuais pelos importados?
+配置无效|Invalid settings|設定が無効です|잘못된 설정|Ungültige Einstellungen|Réglages non valides|Ajustes no válidos|Ajustes inválidos
+导入后，自动执行和全局快捷键默认关闭。|Automatic actions and global shortcuts are off after import.|読み込み後は自動実行とグローバルショートカットがオフになります。|가져온 후 자동 실행 및 전역 단축키가 꺼집니다.|Nach dem Import sind automatische Aktionen und globale Kurzbefehle deaktiviert.|Après l’importation, les actions automatiques et les raccourcis globaux sont désactivés.|Al importar, se desactivan las acciones automáticas y los atajos globales.|Após a importação, as ações automáticas e os atalhos globais ficam desativados.
+隐藏悬浮窗|Hide Floating Window|フローティングウインドウを隠す|플로팅 윈도우 가리기|Schwebefenster ausblenden|Masquer la fenêtre flottante|Ocultar ventana flotante|Ocultar janela flutuante
+恢复并退出|Restore and Quit|復元して終了|복원 후 종료|Wiederherstellen und beenden|Rétablir et quitter|Restaurar y salir|Restaurar e sair
+关于|About|このアプリについて|정보|Über|À propos|Acerca de|Sobre
+编辑|Edit|編集|편집|Bearbeiten|Édition|Edición|Editar
+剪切|Cut|カット|오려두기|Ausschneiden|Couper|Cortar|Recortar
+复制|Copy|コピー|복사하기|Kopieren|Copier|Copiar|Copiar
+粘贴|Paste|ペースト|붙여넣기|Einsetzen|Coller|Pegar|Colar
+全选|Select All|すべてを選択|모두 선택|Alles auswählen|Tout sélectionner|Seleccionar todo|Selecionar tudo
+睡眠设置尚未恢复|Sleep settings haven’t been restored|スリープ設定はまだ復元されていません|잠자기 설정이 아직 복원되지 않았습니다|Ruhezustand noch nicht wiederhergestellt|Réglages de veille non rétablis|Aún no se han restaurado los ajustes de reposo|Os ajustes de repouso ainda não foram restaurados
+收藏|Favorites|お気に入り|즐겨찾기|Favoriten|Favoris|Favoritos|Favoritos
+返回查看|Go Back and Review|戻って確認|돌아가서 확인|Zurück und prüfen|Revenir et vérifier|Volver y revisar|Voltar e conferir

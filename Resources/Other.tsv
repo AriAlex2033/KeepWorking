@@ -1,0 +1,13 @@
+GPU 占用|GPU Usage|GPU 使用率|GPU 사용률|GPU-Auslastung|Utilisation GPU|Uso de GPU|Uso da GPU
+即时功耗|System Power|消費電力|시스템 전력|Systemleistung|Puissance système|Consumo del sistema|Consumo do sistema
+软件更新|Software Updates|ソフトウェア更新|소프트웨어 업데이트|Softwareupdates|Mises à jour|Actualizaciones|Atualizações
+自动检查更新|Check automatically|更新を自動確認|자동 업데이트 확인|Automatisch prüfen|Vérifier automatiquement|Buscar automáticamente|Verificar automaticamente
+检查更新|Check for Updates|アップデートを確認|업데이트 확인|Nach Updates suchen|Vérifier les mises à jour|Buscar actualizaciones|Verificar atualizações
+已是最新版本|Up to date|最新です|최신 버전입니다|Aktuell|À jour|Al día|Atualizado
+发现新版本|Update available|更新があります|업데이트 있음|Update verfügbar|Mise à jour disponible|Actualización disponible|Atualização disponível
+无法检查更新|Update check failed|更新を確認できません|확인 실패|Prüfung fehlgeschlagen|Vérification impossible|Error al comprobar|Falha na verificação
+下载并验证|Download and Verify|ダウンロードして検証|다운로드 및 확인|Laden und prüfen|Télécharger et vérifier|Descargar y verificar|Baixar e verificar
+下载或签名验证失败|Download or signature check failed|ダウンロードまたは署名検証に失敗しました|다운로드 또는 서명 확인 실패|Download oder Signaturprüfung fehlgeschlagen|Échec du téléchargement ou de la vérification|Falló la descarga o la verificación|Falha no download ou na verificação
+本地版未连接发布仓库。|No release repository is linked to this local build.|ローカル版は配信元に未接続です。|이 로컬 버전에는 배포 저장소가 없습니다.|Für diesen lokalen Build ist keine Quelle eingerichtet.|Cette version locale n’a pas de dépôt de diffusion.|Esta versión local no tiene un repositorio de versiones.|Esta versão local não tem repositório de lançamentos.
+签名已验证，打开安装包？|Signature verified. Open the installer?|署名を確認しました。インストーラを開きますか？|서명이 확인되었습니다. 설치 파일을 열까요?|Signatur geprüft. Installation öffnen?|Signature vérifiée. Ouvrir le programme d’installation ?|Firma verificada. ¿Abrir el instalador?|Assinatura verificada. Abrir o instalador?
+打开安装包|Open Installer|インストーラを開く|설치 파일 열기|Installer öffnen|Ouvrir le programme|Abrir instalador|Abrir instalador

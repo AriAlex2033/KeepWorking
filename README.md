@@ -1,5 +1,5 @@
 <p align="center">
-  <a name="english"></a>
+  <a name="english"></a><br><br>
   <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-2.0.0-beta.8.zip"><img src="docs/assets/download-en.svg" alt="Download Keep Working for macOS (ZIP)" width="294"></a>
 </p>
 <p align="center">
@@ -52,7 +52,7 @@ Keep Working is a free, open-source menu bar app. Start an export or a build, cl
 ---
 
 <p align="center">
-  <a name="zh-cn"></a>
+  <a name="zh-cn"></a><br><br>
   <a href="https://github.com/AriAlex2033/KeepWorking/releases/download/v2.0.0-beta.8/KeepWorking-2.0.0-beta.8.zip"><img src="docs/assets/download-zh-CN.svg" alt="下载干活不能停 macOS 版 ZIP" width="294"></a>
 </p>
 <p align="center">

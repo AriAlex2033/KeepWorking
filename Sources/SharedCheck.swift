@@ -57,7 +57,8 @@ enum SharedCheck {
         } catch { return false }
         start = now
         var lastBeat = now, began = false, observed = false, passed = false
-        while now-start < 18 && powerPass == nil && safe() {
+        // Allow a stopped pair to spin up, respond and return to automatic.
+        while now-start < 40 && powerPass == nil && safe() {
             step()
             guard p.ownsActiveSession, PowerSnapshot.read().sleepDisabled == true else { continue }
             if now-lastBeat > 0.8 {

@@ -3,7 +3,7 @@ import ServiceManagement
 
 if CommandLine.arguments.contains("--diagnose") {
     let state = PowerSnapshot.read()
-    print("干活不能停 2.0.0 Beta 8 — 只读诊断")
+    print("干活不能停 2.0.0 Beta 9 — 只读诊断")
     print("macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
     print("SleepDisabled: \(state.sleepDisabled.map { $0 ? "1" : "0" } ?? "unknown")")
     print("Lid: \(state.lidClosed.map { $0 ? "closed" : "open" } ?? "unknown")")
@@ -33,6 +33,7 @@ if CommandLine.arguments.contains("--diagnose") {
     }
     print("Shared service: \(shared.status), \(PowerBridge.daemon)")
     print("Guarded fan control eligible: \(CoolingCapability.eligible(reading))")
+    print("Fans in system mode: \(reading.free), fresh sensors: \(reading.ready(at:Date(),guardedSession:true))")
     print("Fan recovery pending: \(FileManager.default.fileExists(atPath:CoolingWire.pending))")
     #else
     print("Signed fan qualification: \(CoolingCapability.approved(reading.limits))")
@@ -49,6 +50,26 @@ if CommandLine.arguments.contains("--diagnose") {
 }
 
 #if SHARED_CONTROL
+// An update can leave the previous signed helper resident even after the
+// application bundle has been replaced. Never interrupt a lease or a recovery.
+private func refreshControlIfIdle() -> Bool {
+    guard SharedControl.shared.status == .enabled,
+          !PowerRecord().pending, !FileManager.default.fileExists(atPath:CoolingWire.pending),
+          NSRunningApplication.runningApplications(withBundleIdentifier:PowerBridge.client)
+            .allSatisfy({ $0.processIdentifier == getpid() }) else { return false }
+    var refreshed: Bool?
+    SharedControl.shared.refreshInstalledHelper { refreshed = $0 }
+    let deadline = ProcessInfo.processInfo.systemUptime + 30
+    while refreshed == nil && ProcessInfo.processInfo.systemUptime < deadline {
+        RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+    }
+    return refreshed == true
+}
+if CommandLine.arguments == [CommandLine.arguments[0], "--refresh-control"] {
+    let refreshed = refreshControlIfIdle()
+    print("Helper ready",refreshed,"system registration",SharedControl.shared.status)
+    exit(refreshed ? 0:3)
+}
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--probe-control" {
     exit(SharedCheck.probe() ? 0:3)
 }
@@ -106,10 +127,11 @@ if CommandLine.arguments.count == 2 && ["--check-fans","--verify-full","--verify
         if line != lastStatus { print(line); fflush(stdout); lastStatus=line }
         let now = ProcessInfo.processInfo.systemUptime
         if !sample.free, firstManual == nil { firstManual=now }
-        if let firstManual, now-firstManual>32 { break }
+        if let firstManual, now-firstManual>55 { break }
         if !requested && now-started>6 { break }
         guard verifyFull, controller.mode == phase, sample.modes == [1,1],
-              sample.testMode == 0, sample.targets.count == 2, sample.speeds.count == 2,
+              (sample.testMode == 0 || (sample.testMode == 1 && FileManager.default.fileExists(atPath:CoolingWire.pending))),
+              sample.targets.count == 2, sample.speeds.count == 2,
               zip(sample.speeds,sample.targets).allSatisfy({abs($0-$1)<=150}) else {
             tracked=0
             continue
@@ -156,6 +178,11 @@ if CommandLine.arguments.count == 2 && ["--check-fans","--verify-full","--verify
 }
 #endif
 
+#if SHARED_CONTROL
+if SharedControl.shared.status == .enabled {
+    _ = refreshControlIfIdle()
+}
+#endif
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

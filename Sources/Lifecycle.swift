@@ -326,7 +326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
     @objc private func quit() { NSApp.terminate(nil) }
     @objc private func about() {
-        NSApp.orderFrontStandardAboutPanel(options:[.applicationName:appName(),.applicationVersion:"2.0.0 Beta 8",.applicationIcon:Artwork.icon])
+        NSApp.orderFrontStandardAboutPanel(options:[.applicationName:appName(),.applicationVersion:"2.0.0 Beta 9",.applicationIcon:Artwork.icon])
     }
     func windowWillClose(_ notification:Notification) { w.visible = false }
     func windowDidChangeOcclusionState(_ notification:Notification) { w.visible = window.occlusionState.contains(.visible) }

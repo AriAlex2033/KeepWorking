@@ -39,8 +39,21 @@ final class Board: CoolingDevice {
         return false
     }
     func manual(_ lane: Int, _ enabled: Bool) -> Bool {
-        reader.smc?.changeMode(lane, manual: enabled) == true
+        if enabled {
+            let fresh = reader.read()
+            guard fresh.automaticLane(lane), fresh.pressure.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return false }
+        }
+        return reader.smc?.changeMode(lane, manual: enabled) == true
     }
+    #if SHARED_CONTROL
+    func handoff(_ enable: Bool) -> Bool {
+        let fresh = reader.read()
+        guard local, CoolingCapability.eligible(fresh), fresh.automaticLanes,
+              !enable || (fresh.free && fresh.modes.contains(3) && fresh.ready(at:Date(), guardedSession:true))
+              else { return false }
+        return reader.smc?.changeHandoff(enable) == true
+    }
+    #endif
     func set(_ lane: Int, rpm: Int) -> Bool {
         reader.smc?.changeTarget(lane, rpm: rpm) == true
     }

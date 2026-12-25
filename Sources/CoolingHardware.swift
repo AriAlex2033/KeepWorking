@@ -114,10 +114,11 @@ struct CoolingSample {
         }
     }
 
-    func ready(at now: Date, guardedSession: Bool = false) -> Bool {
+    func ready(at now: Date, guardedSession: Bool = false, allowHandoff: Bool = false) -> Bool {
         guard let n = fanCount, (1...2).contains(n),
               limits.count == n, modes.count == n, targets.count == n, speeds.count == n,
-              testMode == 0, pressure == .nominal || pressure == .fair,
+              testMode == 0 || (guardedSession && allowHandoff && testMode == 1),
+              pressure == .nominal || pressure == .fair,
               let cpu, let gpu, (15...120).contains(cpu), (15...120).contains(gpu),
               guardedSession || max(cpu,gpu) < 95,
               speeds.allSatisfy({ (0...20000).contains($0) }),
@@ -126,7 +127,16 @@ struct CoolingSample {
         return limits.allSatisfy { $0.lowerBound > 0 && $0.upperBound <= 20000 && $0.upperBound > $0.lowerBound }
     }
 
-    var free: Bool { testMode == 0 && !modes.isEmpty && modes.allSatisfy { $0 == 0 } }
+    // The system can park either fan independently (3), including after wake.
+    // Never infer ownership from RPM, or treat a missing lane as automatic.
+    func automaticLane(_ lane: Int) -> Bool {
+        guard modes.indices.contains(lane) else { return false }
+        return modes[lane] == 0 || (localLayout && fanCount == 2 && modes[lane] == 3)
+    }
+    var automaticLanes: Bool {
+        !modes.isEmpty && modes.count == fanCount && modes.indices.allSatisfy(automaticLane)
+    }
+    var free: Bool { testMode == 0 && automaticLanes }
 }
 
 enum CoolingCapability {
@@ -245,7 +255,8 @@ final class CoolingReader {
 
 #if COOLING_DAEMON
 extension CoolingSMC {
-    /// Exactly two allowed fields per fan. The global mode is read-only.
+    /// Exactly two fields per fan. The shared helper's separate, journaled
+    /// handoff below can only toggle one predefined flag on a verified board.
     /// No custom key or raw value can arrive from the client.
     private func setFanField(_ index: Int, mode: Bool, value: UInt32) -> Bool {
         guard (0...1).contains(index) else { return false }
@@ -258,23 +269,49 @@ extension CoolingSMC {
     func changeMode(_ index: Int, manual: Bool) -> Bool {
         let mode: UInt32 = manual ? 1 : 0
         guard (0...1).contains(index) else { return false }
-        _ = setFanField(index, mode:true,value:mode)
+        let settling = manual && number("Ftst") == 1
+        let acknowledged = setFanField(index, mode:true,value:mode)
         // The controller may acknowledge a mode before fresh reads expose it.
         // Never reissue a manual write while the first command is settling.
-        for attempt in 0...16 {
+        for attempt in 0...(settling ? 40 : 16) {
             if attempt > 0 { Thread.sleep(forTimeInterval:0.05) }
             let current = number("F\(index)Md")
-            if current == Double(mode) { return true }
+            if current == Double(mode) || (!manual && current == 3) { return true }
+            if settling, !acknowledged, attempt == 22, current == 0,
+               number("Ftst") == 1,
+               ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue {
+                _ = setFanField(index, mode:true,value:mode)
+            }
         }
         return false
     }
+
+    #if SHARED_CONTROL
+    // No client-selected key, raw payload or unbounded loop. Either edge is
+    // confirmed by readback. Yielding the lanes can take several heartbeats.
+    func changeHandoff(_ enable: Bool) -> Bool {
+        guard matchesLocalLayout(), number("Ftst") == (enable ? 0 : 1),
+              ["F0Md","F1Md"].allSatisfy({ key in
+                  guard let m = number(key) else { return false }
+                  return m == 0 || m == 3
+              }) else { return false }
+        _ = request("Ftst", 6, size:1, value: enable ? 1 : 0)
+        // On Mac16,5 the flag itself has ~1s readback latency. The lanes
+        // settle independently, so even a successful read is not a grant.
+        for i in 0...40 {
+            if i > 0 { Thread.sleep(forTimeInterval:0.05) }
+            if number("Ftst") == (enable ? 1 : 0) { return true }
+        }
+        return false
+    }
+    #endif
 
     func changeTarget(_ index: Int, rpm: Int) -> Bool {
         guard (0...1).contains(index), (1...20000).contains(rpm),
               let min = number("F\(index)Mn"), let max = number("F\(index)Mx"),
               Double(rpm) >= min, Double(rpm) <= max, number("F\(index)Md") == 1 else { return false }
         _ = setFanField(index, mode:false,value:Float(rpm).bitPattern)
-        for attempt in 0...16 {
+        for attempt in 0...22 {
             if attempt > 0 { Thread.sleep(forTimeInterval:0.05) }
             guard number("F\(index)Md") == 1 else { return false }
             if let target=number("F\(index)Tg"), abs(target-Double(rpm))<0.51 { return true }

@@ -22,7 +22,7 @@ final class CoolingController: ObservableObject {
         LocalCoolingBuild.available && CoolingCapability.eligible(sample)
     }
     private var localReady: Bool {
-        localCapable && sample.ready(at:Date(),guardedSession:true) &&
+        localCapable && sample.ready(at:Date(),guardedSession:true,allowHandoff:local != nil) &&
         (sample.free || local != nil) && !stopped && !sleeping
     }
     var needsRecovery: Bool {
@@ -46,7 +46,7 @@ final class CoolingController: ObservableObject {
     }
     var canTest: Bool { localCapable && canControl && local == nil }
     var busy: Bool { authorizing || checking || releasing }
-    var canReturn: Bool { !releasing && (session != nil || local != nil || needsRecovery) }
+    var canReturn: Bool { !releasing && (session != nil || local != nil || needsRecovery || wakeProfile != nil) }
     var controlProgress: String? {
         if releasing { return tr("正在恢复") }
         #if SHARED_CONTROL
@@ -56,20 +56,28 @@ final class CoolingController: ObservableObject {
         #endif
         if checking { return tr("正在测试") }
         if needsRecovery { return tr("等待恢复") }
+        if wakeProfile != nil { return tr("等待恢复调速") }
         return nil
     }
     var status: String {
         if sleeping { return tr("睡眠期间暂停监测") }
         if needsRecovery { return tr("上次调速未结束，请点击系统自动恢复") }
-        if let message { return tr(message) }
+        if checking && !authorizing && !releasing && sample.automaticLanes &&
+            (sample.modes.contains(3) || sample.speeds.contains(0)) {
+            return tr("正在启动风扇，可能需要十几秒")
+        }
+        if busy, let message { return tr(message) }
+        if wakeProfile != nil { return tr("开盖解锁后，读数正常时会恢复睡前调速。点“系统自动”可取消。") }
         guard let count = sample.fanCount else { return tr("尚未取得风扇读数") }
         if count == 0 { return tr("此设备没有风扇") }
         if active == nil && local == nil && (sample.modes.contains(1) || sample.testMode == 1) {
             return tr("风扇正在由其他工具控制")
         }
-        if mode != .automatic { return tr("调速已验证") }
+        if mode != .automatic { return tr(message ?? "调速已验证") }
         if localCapable {
-            if sample.pressure.rawValue >= ProcessInfo.ThermalState.serious.rawValue { return tr(CoolingReply.sensors.key) }
+            guard sample.ready(at:Date(),guardedSession:true,allowHandoff:local != nil) else { return tr(CoolingReply.sensors.key) }
+            if !sample.free && local == nil { return tr("系统暂未开放风扇控制") }
+            if let message { return tr(message) }
             #if SHARED_CONTROL
             if localReady {
                 let state = SharedControl.shared.state
@@ -78,9 +86,9 @@ final class CoolingController: ObservableObject {
             #else
             if localReady { return tr("调速时由 macOS 请求授权，先短暂提速并验证自动恢复。") }
             #endif
-            if !sample.free { return tr("系统暂未开放风扇控制") }
             return tr("读数异常或热压力过高，已停止调速")
         }
+        if let message { return tr(message) }
         if canControl { return tr("系统自动") }
         return tr("仅监测，尚未验证调速能力")
     }
@@ -121,6 +129,10 @@ final class CoolingController: ObservableObject {
     private var sleeping = false
     private var stopped = false
     private var restorePending = false
+    // A one-shot continuation for this process only. Startup is governed by
+    // the separate autoFan preference and must never consume this request.
+    @Published private var wakeProfile: CoolingProfile?
+    private var wakeDeadline: TimeInterval = 0
     private var initialDraftID: UUID?
     private var session: NSXPCConnection?
     var runningCurveName: String? {
@@ -133,7 +145,7 @@ final class CoolingController: ObservableObject {
     /// A work mode describes the applied fan policy, never a draft or a
     /// pending / rejected request. An edited curve can keep its original name.
     func confirmsPreset(_ index: Int) -> Bool {
-        guard !busy, !needsRecovery else { return false }
+        guard !busy, !needsRecovery, wakeProfile == nil else { return false }
         if index == -1 {
             return mode == .automatic && active == nil && local == nil &&
                 !sample.modes.contains(1) && sample.testMode != 1
@@ -147,6 +159,9 @@ final class CoolingController: ObservableObject {
     @Published private var checking = false
     @Published private var authorizing = false
     private var local: CoolingSession?
+    // Keep a background fan heartbeat responsive without acquiring an
+    // idle-sleep assertion. The power controls remain independent.
+    private var fanActivity: NSObjectProtocol?
     private var localRequest: CoolingCommand?
     private var releaseWaiters: [(Bool) -> Void] = []
     private let interactive: Bool
@@ -252,10 +267,15 @@ final class CoolingController: ObservableObject {
         if local != nil {
             guard !releasing, !localRestoreOnly else { return }
             guard previous == ranges, localReady else { stopIfNeeded(); return }
+            if active != nil && next.free && !checking {
+                message = "正在核验风扇响应"
+            }
             if !authorizing { sendLocal() }
         } else if active != nil {
             guard previous == ranges, canControl else { stopIfNeeded(); return }
             sendProfile()
+        } else if wakeProfile != nil {
+            resumeAfterWake()
         } else if restorePending && next.fanCount != nil {
             restorePending = false
             restoreLast()
@@ -294,7 +314,7 @@ final class CoolingController: ObservableObject {
     }
 
     func apply(_ profile: CoolingProfile) {
-        restorePending = false
+        cancelPendingResume()
         if profile.mode == .automatic { automatic(); return }
         guard let checked = validated(profile) else {
             onEvent?(tr("风扇配置无效"), true)
@@ -368,16 +388,18 @@ final class CoolingController: ObservableObject {
     }
 
     private func stopIfNeeded() {
+        cancelPendingResume()
         guard session != nil || local != nil else { return }
         prefs.removeObject(forKey: lastKey)
         end(reason: "风扇保护已触发")
     }
 
-    private func end(reason: String? = nil, done: ((Bool) -> Void)? = nil) {
+    private func end(reason: String? = nil, resumeOnWake: CoolingProfile? = nil, done: ((Bool) -> Void)? = nil) {
         #if SHARED_CONTROL
         if interactive && allowEnrollment { SharedControl.shared.cancel(.fan) }
         #endif
         restorePending = false
+        wakeProfile = resumeOnWake
         active = nil
         mode = .automatic
         sendingSince = nil
@@ -440,23 +462,62 @@ final class CoolingController: ObservableObject {
     }
 
     func returnToSystem() {
+        cancelPendingResume()
         if needsRecovery { startLocal(.release) }
         else { automatic() }
     }
 
     func prepareToQuit(_ ready:@escaping (Bool)->Void) { end(done:ready) }
 
+    func cancelPendingResume() {
+        restorePending = false
+        if wakeProfile != nil { wakeProfile = nil }
+    }
+
     private func sleep() {
+        guard !sleeping else { return }
+        var resume: CoolingProfile?
+        #if SHARED_CONTROL
+        // A test, an unconfirmed edit, and an interrupted session must not
+        // become active merely because the computer wakes up.
+        if !busy, !stopped, local != nil, mode != .automatic,
+           case .apply(let requested)? = localRequest, requested == active,
+           SharedControl.shared.status == .enabled {
+            resume = active
+        }
+        #endif
         sleeping = true
         generation += 1
         sample = CoolingSample()
-        end()
+        end(resumeOnWake:resume)
     }
 
     private func wake() {
+        if sleeping, wakeProfile != nil { wakeDeadline = ProcessInfo.processInfo.systemUptime + 90 }
         sleeping = false
         worker.async { [reader] in reader.reset() }
         poll()
+    }
+
+    private func resumeAfterWake() {
+        #if SHARED_CONTROL
+        guard let profile = wakeProfile, !sleeping, !releasing else { return }
+        guard !stopped, !busy, local == nil, active == nil,
+              ProcessInfo.processInfo.systemUptime < wakeDeadline,
+              !needsRecovery, sample.testMode != 1, !sample.modes.contains(1),
+              sample.pressure.rawValue < ProcessInfo.ThermalState.serious.rawValue,
+              SharedControl.shared.status == .enabled else {
+            cancelPendingResume()
+            return
+        }
+        // Wait for live sensor data and an interactive wake. Never queue a
+        // command for the helper to retry, and never request new approval.
+        guard localReady, sample.free, !PowerEnvironment().isLocked(),
+              PowerSnapshot.read().lidClosed == false else { return }
+        cancelPendingResume()
+        guard validated(profile) == profile else { return }
+        startLocal(.apply(profile), allowRegistration:false)
+        #endif
     }
 
     func shutdown() {
@@ -480,6 +541,7 @@ final class CoolingController: ObservableObject {
     #endif
 
     deinit {
+        if let fanActivity { ProcessInfo.processInfo.endActivity(fanActivity) }
         timer?.invalidate()
         session?.invalidate()
         local?.invalidate()
@@ -489,6 +551,7 @@ final class CoolingController: ObservableObject {
 extension CoolingController {
     func testFans() {
         guard canTest else { return }
+        cancelPendingResume()
         startLocal(.check)
     }
 
@@ -530,6 +593,10 @@ extension CoolingController {
         }
         guard let client = makeSession() else { fail(CoolingReply.authorization.key); return }
         local = client
+        if timer != nil {
+            fanActivity = ProcessInfo.processInfo.beginActivity(options:[.userInitiatedAllowingIdleSystemSleep],
+                                                               reason:"Monitor active fan control")
+        }
         lastReply = nil
         authorizing = true
         checking = !localRestoreOnly
@@ -554,7 +621,8 @@ extension CoolingController {
     private func sendLocal() {
         guard let client = local, let request = localRequest, sendingSince == nil,
               !releasing, !authorizing else { return }
-        sendingSince = Date()
+        let sentAt = Date()
+        sendingSince = sentAt
         client.transmit(request) { [weak self,weak client] result in
             guard let self,let client,self.local === client,!self.releasing else { return }
             self.sendingSince = nil
@@ -562,6 +630,9 @@ extension CoolingController {
                 self.finishLocal(client,result:result)
                 return
             }
+            // A slow handoff can span several normal poll ticks. Obtain
+            // fresh readings as soon as it completes, before the watchdog.
+            if self.timer != nil && Date().timeIntervalSince(sentAt) >= 1.5 { self.poll() }
             if result == .probing {
                 self.checking = true
                 self.message = result.key
@@ -592,6 +663,11 @@ extension CoolingController {
 
     private func finishLocal(_ channel:CoolingSession, result:CoolingReply, reason:String?=nil) {
         guard local === channel else { return }
+        if let fanActivity {
+            ProcessInfo.processInfo.endActivity(fanActivity)
+            self.fanActivity = nil
+        }
+        if result != .automatic || reason != nil { cancelPendingResume() }
         local = nil
         channel.invalidate()
         localRequest = nil

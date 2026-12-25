@@ -17,12 +17,16 @@ final class Stub: NSObject, PowerChannel, PowerTransport {
     var ended = false
     var hold = false
     var awaiting:((Int)->Void)?
+    var holdReservation = false
+    var reservation:((Bool)->Void)?
     init(lost:@escaping ()->Void) { self.lost=lost }
     func begin(reply:@escaping (Int,Bool)->Void) { reply(0,false) }
     func end(reply:@escaping (Int)->Void) { ended=true;reply(0) }
     func renew(reply:@escaping (Bool)->Void) { reply(!ended) }
     func recover(reply:@escaping (Int)->Void) { reply(0) }
-    func prepareRemoval(reply:@escaping (Bool)->Void) { reply(ready) }
+    func prepareRemoval(reply:@escaping (Bool)->Void) {
+        if holdReservation { reservation=reply } else { reply(ready) }
+    }
     func handshake(reply:@escaping (Int)->Void) { reply(version) }
     func regulate(_ data:Data,reply:@escaping (Int)->Void) {
         guard let cmd = try? JSONDecoder().decode(CoolingCommand.self,from:data) else { require(false); return }
@@ -251,6 +255,113 @@ func awaitResult(_ check:()->Bool,line:UInt = #line) {
     let start=Date()
     while !check() && Date().timeIntervalSince(start)<3 { drain() }
     require(check(),line:line)
+}
+// Simulate a daemon that outlives the bundle on disk. No SMAppService
+// operation is reachable from these injected registrations and transports.
+do {
+    require(PowerBridge.protocolVersion >= 3)
+    var grant = PowerHelperState.unregistered
+    var version = 1, updates = 0, installs = 0
+    var grantAfter = PowerHelperState.enabled
+    var rebootedVersion = PowerBridge.protocolVersion
+    var peers = [Stub]()
+    var stopped: ((Error?)->Void)?
+    var answers = [Bool]()
+    let updater = SharedControl(registration:.init(status:{grant},register:{
+        require(grant == .unregistered)
+        installs += 1
+        grant = grantAfter
+        version = rebootedVersion
+    },unregister:{require(false)}),connect:{lost in
+        let peer = Stub(lost:lost)
+        peer.version = version
+        peer.holdReservation = true
+        peers.append(peer)
+        return peer
+    },reveal:{require(false)},unregisterForUpdate:{done in
+        require(grant == .enabled && peers.last?.inactive == false)
+        updates += 1
+        stopped = done
+    })
+    func start() {
+        updater.refreshInstalledHelper { ok in
+            require(Thread.isMainThread)
+            answers.append(ok)
+        }
+    }
+    for unavailable in [PowerHelperState.unavailable,.unregistered,.needsApproval] {
+        grant = unavailable
+        start()
+    }
+    require(answers == [false,false,false] && peers.isEmpty)
+    grant = .enabled
+    for v in [0,PowerBridge.protocolVersion,PowerBridge.protocolVersion+1] {
+        let count = answers.count
+        version = v
+        start()
+        awaitResult { answers.count == count+1 }
+        require(answers.last == (v == PowerBridge.protocolVersion) && peers.last?.inactive == true && peers.last?.reservation == nil)
+    }
+    version = 1
+    func reserve() -> Stub {
+        start()
+        let peer = peers.last!
+        awaitResult { peer.reservation != nil }
+        return peer
+    }
+    let busy = reserve()
+    busy.reservation?(false)
+    drain()
+    require(busy.inactive && answers.last == false)
+    let lostPeer = reserve()
+    lostPeer.lost()
+    drain()
+    require(lostPeer.inactive && answers.last == false)
+    let revokedPeer = reserve()
+    grant = .needsApproval
+    revokedPeer.reservation?(true)
+    drain()
+    require(revokedPeer.inactive && answers.last == false)
+    grant = .enabled
+    let old = reserve()
+    let count = peers.count
+    start()
+    lostPeer.reservation?(true)
+    drain()
+    require(peers.count == count && updates == 0 && installs == 0 && answers.last == false)
+    let original = answers.count
+    old.reservation?(true)
+    old.reservation?(true)
+    awaitResult { updates == 1 }
+    old.lost()
+    drain()
+    require(!old.inactive && installs == 0 && answers.count == original)
+    grant = .unregistered
+    stopped?(nil)
+    stopped?(nil)
+    awaitResult { answers.count == original+1 }
+    require(answers.last == true && old.inactive && peers.count == count+1 && peers.last?.inactive == true)
+    require(updates == 1 && installs == 1 && updater.state == .enabled)
+    for branch in 0...2 {
+        version = 2
+        stopped = nil
+        let peer = reserve()
+        let before = answers.count
+        peer.reservation?(true)
+        awaitResult { stopped != nil }
+        if branch == 0 {
+            stopped?(PowerReply.failed)
+        } else {
+            grant = .unregistered
+            rebootedVersion = 1
+            if branch == 2 { grantAfter = .needsApproval }
+            stopped?(nil)
+        }
+        awaitResult { answers.count == before+1 }
+        require(answers.last == false && updates == 2 + branch && installs == 1 + branch)
+    }
+    require(updater.state == .needsApproval)
+    print("PASS idle-only helper upgrade, fresh handshake, busy and revoked grants, late replies, duplicate calls and failed restart")
 }
 let listener=NSXPCListener.anonymous()
 let server=TestListener()

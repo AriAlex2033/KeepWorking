@@ -206,9 +206,14 @@ final class Workspace: ObservableObject {
         guard !diagnostics, !power.isBusy, power.phase != .recoveryRequired else { return }
         selectedMode = mode
         power.setMode(awake:mode.awake,display:mode.display)
+        cooling.cancelPendingResume()
         if mode.fan < 0 { cooling.automatic() }
         else if cooling.canControl { cooling.applyPreset(mode.fan) }
-        else if cooling.hasFans { alert = tr("此设备仅监测风扇，转速仍由系统控制。") }
+        else if cooling.sample.fanCount != 0 {
+            let reason = tr("本次未应用风扇设置。") + " " + cooling.status
+            alert = reason
+            power.record("fan", reason, issue:true)
+        }
     }
     func finishIntro() {
         onboarding = false

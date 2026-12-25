@@ -5,9 +5,11 @@ import ServiceManagement
 
 /// The system is the only source of authority. An observed state is for the
 /// UI only; never write a password, grant or authorization token to defaults.
-/// Registration is reachable exclusively from a foreground user action.
+/// First registration requires a foreground user action. A verified, already
+/// approved older service may be refreshed before starting a session.
 final class SharedControl: ObservableObject {
     typealias Connector = (@escaping () -> Void) -> PowerTransport?
+    typealias UnregisterForUpdate = (@escaping (Error?) -> Void) -> Void
     static let shared: SharedControl = {
         guard getuid() > 0, case .verified(let team) = PowerBridge.identity(PowerBridge.client),
               let requirement = PowerBridge.requirement(PowerBridge.daemon,team:team),
@@ -21,7 +23,8 @@ final class SharedControl: ObservableObject {
             return map(service.status)
         }, register:{ try service.register() }, unregister:{ try service.unregister() })
         return SharedControl(registration:registration,connect:{ PowerLink(requirement:requirement,lost:$0) },
-                             reveal:{ SMAppService.openSystemSettingsLoginItems() })
+                             reveal:{ SMAppService.openSystemSettingsLoginItems() },
+                             unregisterForUpdate:{ service.unregister(completionHandler:$0) })
     }()
 
     static var installed: Bool {
@@ -68,6 +71,7 @@ final class SharedControl: ObservableObject {
     private let native: PowerRegistration
     private let connect: Connector
     private let reveal: () -> Void
+    private let unregisterForUpdate: UnregisterForUpdate?
     private var presenting = false
     private var lastRequest: TimeInterval?
     @Published private(set) var state: PowerHelperState
@@ -75,12 +79,109 @@ final class SharedControl: ObservableObject {
     var status: PowerHelperState { native.status() }
 
     init(registration:PowerRegistration,connect:@escaping Connector,reveal:@escaping ()->Void,
+         unregisterForUpdate:UnregisterForUpdate? = nil,
          now:@escaping () -> Date = Date.init) {
         clock = now
         native = registration
         self.connect = connect
         self.reveal = reveal
+        self.unregisterForUpdate = unregisterForUpdate
         state = registration.status()
+    }
+
+    private final class HelperRefresh {
+        enum Phase { case inspecting, reserving, unregistering, verifying }
+        var phase: Phase = .inspecting
+        var link: PowerTransport?
+        let completion: (Bool) -> Void
+        init(_ completion:@escaping (Bool)->Void) { self.completion = completion }
+    }
+    private var updating: HelperRefresh?
+
+    /// Called before starting either lease. Replacing the bundle does not
+    /// replace an already running daemon. Only a signed, known older peer that
+    /// holds BOTH idle reservations may authorize this one-time transition.
+    func refreshInstalledHelper(_ completion:@escaping (Bool)->Void) {
+        precondition(Thread.isMainThread)
+        guard updating == nil, !presenting, tickets.isEmpty, status == .enabled else {
+            completion(false)
+            return
+        }
+        let attempt = HelperRefresh(completion)
+        updating = attempt
+        inspect(attempt)
+    }
+
+    private func finish(_ attempt:HelperRefresh, _ success:Bool) {
+        guard updating === attempt else { return }
+        updating = nil
+        attempt.link?.invalidate()
+        attempt.link = nil
+        refresh()
+        attempt.completion(success && state == .enabled)
+    }
+
+    private func inspect(_ attempt:HelperRefresh) {
+        let phase = attempt.phase
+        // Losing a connection during unregister is expected. Old connection
+        // errors and timeouts must never affect the fresh handshake.
+        let failed = { [weak self,weak attempt] in
+            guard let self, let attempt, self.updating === attempt,
+                  attempt.phase == phase || (phase == .inspecting && attempt.phase == .reserving)
+            else { return }
+            self.finish(attempt,false)
+        }
+        attempt.link = open { DispatchQueue.main.async { failed() } }
+        guard let remote = attempt.link?.remote else { finish(attempt,false); return }
+        DispatchQueue.main.asyncAfter(deadline:.now()+5) { failed() }
+        remote.handshake { [weak self,weak attempt] version in
+            DispatchQueue.main.async {
+                guard let self, let attempt, self.updating === attempt, attempt.phase == phase else { return }
+                guard self.status == .enabled else { self.finish(attempt,false); return }
+                if version == PowerBridge.protocolVersion { self.finish(attempt,true); return }
+                guard phase == .inspecting, (1..<PowerBridge.protocolVersion).contains(version),
+                      let unregister = self.unregisterForUpdate,
+                      let peer = attempt.link?.remote else { self.finish(attempt,false); return }
+                attempt.phase = .reserving
+                peer.prepareRemoval { [weak self,weak attempt] reserved in
+                    DispatchQueue.main.async {
+                        guard let self, let attempt, self.updating === attempt,
+                              attempt.phase == .reserving else { return }
+                        guard reserved, self.status == .enabled else { self.finish(attempt,false); return }
+                        attempt.phase = .unregistering
+                        // Hold the peer until ServiceManagement confirms that
+                        // the previous process exited. The synchronous variant
+                        // returns too early to register a new executable.
+                        unregister { error in
+                            DispatchQueue.main.async { self.didUnregister(attempt,error) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func didUnregister(_ attempt:HelperRefresh, _ error:Error?) {
+        guard updating === attempt, attempt.phase == .unregistering else { return }
+        attempt.link?.invalidate()
+        attempt.link = nil
+        guard error == nil else { finish(attempt,false); return }
+        attempt.phase = .verifying
+        // The system may deliver the stop callback before its registration
+        // cache settles. Do not race an immediately following register().
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.6) { self.registerUpdate(attempt) }
+    }
+
+    private func registerUpdate(_ attempt:HelperRefresh) {
+        guard updating === attempt, attempt.phase == .verifying else { return }
+        if status == .unregistered {
+            // Do not use request(): a changed approval must remain pending
+            // without opening Settings or replaying a user action.
+            do { try native.register() }
+            catch { if status != .enabled { finish(attempt,false); return } }
+        }
+        guard status == .enabled else { finish(attempt,false); return }
+        inspect(attempt)
     }
 
     func refresh() {
@@ -148,6 +249,7 @@ final class SharedControl: ObservableObject {
     /// Both manual actions of a work mode can arrive on the same run loop.
     /// An existing pending approval must never be replaced or re-registered.
     @discardableResult func request() -> PowerHelperState {
+        guard updating == nil else { return .unavailable }
         refresh()
         guard state == .unregistered || state == .needsApproval, !presenting else { return state }
         let now = ProcessInfo.processInfo.systemUptime

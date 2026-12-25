@@ -20,11 +20,29 @@ final class SimulatedBoard: CoolingDevice {
     var delayedLane: Int?
     var delayedPending = false
     var preventRelease = false
+    var requiresHandoff = false
+    var handoffDelay: TimeInterval = 0
+    var parkOnFirstWrite = false
+    var handoffs = [Bool]()
+    var refuseClear = false
+    func handoff(_ enable: Bool) -> Bool {
+        handoffs.append(enable)
+        guard requiresHandoff, state.automaticLanes, enable || !refuseClear else { return false }
+        state.testMode = enable ? 1:0
+        if enable { state.captured = state.captured.addingTimeInterval(handoffDelay) }
+        if !enable { state.modes = [3,3] }
+        return true
+    }
     var writes = 0
     func sample() -> CoolingSample { state }
     func verified(_ ranges: [ClosedRange<Int>]) -> Bool { allow && ranges == expected }
     func manual(_ lane: Int, _ enabled: Bool) -> Bool {
         writes += 1
+        if enabled && parkOnFirstWrite {
+            parkOnFirstWrite = false
+            state.modes = [3,3]
+        }
+        if enabled && requiresHandoff && state.modes[lane] == 3 { return false }
         if lane == delayedLane {
             if enabled { delayedPending=true; return false }
             delayedPending=false
@@ -363,6 +381,133 @@ func testTransport() {
 }
 
 testTrial()
+func testParkedFans() {
+    var full = CoolingProfile()
+    full.mode = .full
+    let request = CoolingCommand.apply(full)
+    for m in [[3,3],[0,3],[3,0],[0,0]] {
+        for rotating in [false,true] {
+            let b = dualBoard(), j = MemoryLease()
+            b.state.modes = m
+            if !rotating { b.state.speeds = [0,0]; b.state.targets = [0,0] }
+            let t = CoolingTrial(b,journal:j)
+            check(b.state.free && t.step(.check,at:now) == .probing)
+            b.state.speeds = b.state.targets
+            check(t.step(.check,at:now.addingTimeInterval(1)) == .testPassed)
+            check(b.handoffs.isEmpty && b.state.free && !j.pending)
+        }
+    }
+    for m in [[1,3],[3,2],[3,4],[3],[],[0,1]] {
+        let b = dualBoard(), j = MemoryLease()
+        b.state.modes = m
+        check(!b.state.free)
+        check(CoolingTrial(b,journal:j).step(request,at:now).failed)
+        check(!j.pending && b.writes == 0 && b.handoffs.isEmpty)
+    }
+    for scenario in 0...15 {
+        let b = dualBoard(), j = MemoryLease()
+        b.requiresHandoff = true
+        b.state.modes = scenario == 0 ? [0,3] : [3,3]
+        b.state.speeds = [0,0]
+        b.state.targets = [0,0]
+        let t = CoolingTrial(b,journal:j)
+        func beat(_ n:Double, _ cmd:CoolingCommand? = nil) -> CoolingReply {
+            b.state.captured = now.addingTimeInterval(n)
+            return t.step(cmd ?? (scenario == 13 ? .check : request),at:b.state.captured)
+        }
+        if scenario == 15 {
+            b.state.modes = [0,0]
+            b.parkOnFirstWrite = true
+            b.handoffDelay = 2.5
+            check(beat(0) == .probing && b.state.testMode == 1)
+            for delay in [3.0,6.0,9.0,10.0] { check(beat(delay) == .probing) }
+            b.state.modes = [0,0]
+            b.state.speeds = [1350,1458]
+            check(beat(11) == .probing && b.state.modes == [1,1])
+            check(beat(12,.release) == .automatic && b.state.free && !j.pending)
+            continue
+        }
+        if scenario == 9 {
+            b.state.testMode = 1
+            check(beat(0) == .occupied && b.handoffs.isEmpty && b.writes == 0)
+            continue
+        }
+        if scenario == 10 {
+            j.failWrite = true
+            check(beat(0) == .recordFailed && b.handoffs.isEmpty && b.writes == 0)
+            continue
+        }
+        check(beat(0) == .probing && j.record?.ownsHandoff == true && b.state.testMode == 1)
+        check(beat(1.5) == .probing && b.state.automaticLanes)
+        switch scenario {
+        case 1:
+            check(beat(2,.release) == .automatic)
+        case 2:
+            check(beat(7) == .disconnected)
+        case 3:
+            for n in [3.0,6.0,8.0] { check(beat(n) == .probing) }
+            check(beat(9) == .modeDenied)
+        case 4:
+            b.state.pressure = .serious
+            check(beat(2).failed)
+        case 5:
+            b.refuseClear = true
+            check(beat(2,.release) == .restoreFailed && j.pending)
+            b.refuseClear = false
+            check(CoolingRegulator(b,j,guardedSession:true).release())
+        case 6:
+            check(CoolingRegulator(b,j,guardedSession:true).release())
+        case 14:
+            b.state.modes = [0,0]
+            b.state.speeds = [1350,150]
+            for n in [3.0,6.0,9.0,12.0,15.0] { check(beat(n) == .probing && b.state.automaticLanes) }
+            check(beat(16) == .stalled)
+        default:
+            b.state.modes = [0,0]
+            check(beat(3) == .probing && b.state.automaticLanes)
+            b.state.speeds = [850,955]
+            check(beat(3.5) == .probing && b.state.automaticLanes)
+            b.state.speeds = [1360,1430]
+            check(beat(4) == .probing && b.state.modes == [1,1] && b.state.testMode == 1)
+            if scenario == 7 {
+                check(CoolingRegulator(b,j,guardedSession:true).release())
+            } else if scenario == 13 {
+                b.state.speeds = b.state.targets
+                check(beat(6) == .testPassed && b.state.free && b.handoffs == [true,false])
+            } else {
+                b.state.speeds = b.state.targets
+                check(beat(6) == .probing && b.state.modes == [0,0] && b.handoffs == [true])
+                check(j.record?.waitingForLanes == true && b.state.testMode == 1)
+                if scenario == 11 || scenario == 12 {
+                    if scenario == 11 { check(beat(7,.release) == .automatic) }
+                    else { check(CoolingRegulator(b,j,guardedSession:true).release()) }
+                    check(!j.pending && b.state.free && b.handoffs == [true,false])
+                    continue
+                }
+                check(beat(8) == .responding && b.state.targets == [5777,5777])
+                b.state.speeds = b.state.targets
+                check(beat(10) == .tracking && j.record?.ownsHandoff == true)
+                if scenario == 8 { b.state.gpu = nil; check(beat(11).failed) }
+                else { check(beat(11,.release) == .automatic) }
+            }
+        }
+        check(!j.pending && b.state.free && b.state.testMode == 0 && b.handoffs.last == false)
+    }
+    let b = dualBoard(), j = MemoryLease()
+    let t = CoolingTrial(b,journal:j)
+    for cycle in 0...2 {
+        let start = now.addingTimeInterval(Double(cycle * 3))
+        b.state.captured = start
+        check(t.step(request,at:start) == .probing)
+        b.state.speeds = b.state.targets
+        check(!t.step(request,at:start.addingTimeInterval(1)).failed)
+        b.state.modes = [3,1]
+        let response = t.step(request,at:start.addingTimeInterval(2))
+        check(response == (cycle == 2 ? .refused:.probing) && b.state.free && !j.pending)
+    }
+    print("PASS parked fans, zero RPM, mixed modes, direct and delayed handoff, interrupted acquisition, crash recovery, bounded reacquisition")
+}
+testParkedFans()
 testTransport()
 
 

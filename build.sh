@@ -93,6 +93,6 @@ if [ -d "$DIST_DIR/$APP_NAME.app" ]; then
   mv "$DIST_DIR/$APP_NAME.app" "$STAGING_DIR/previous.app"
 fi
 mv "$APP_DIR" "$DIST_DIR/$APP_NAME.app"
-/usr/bin/python3 -B Tools/package_app.py "$DIST_DIR/$APP_NAME.app" "$STAGING_DIR/$APP_NAME-2.0.0-beta.8.zip"
-mv "$STAGING_DIR/$APP_NAME-2.0.0-beta.8.zip" "$DIST_DIR/"
+/usr/bin/python3 -B Tools/package_app.py "$DIST_DIR/$APP_NAME.app" "$STAGING_DIR/$APP_NAME-2.0.0-beta.9.zip"
+mv "$STAGING_DIR/$APP_NAME-2.0.0-beta.9.zip" "$DIST_DIR/"
 printf '构建完成 %s\n' "$DIST_DIR/$APP_NAME.app"

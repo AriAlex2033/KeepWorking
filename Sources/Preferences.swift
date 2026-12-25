@@ -244,7 +244,7 @@ struct PreferencesPage: View {
                     }
                     Text(c.status).foregroundColor(.secondary)
                     #endif
-                    Text("Keep Working  2.0.0 Beta 8   ·   \(tr("本地测试版"))").font(.callout).foregroundColor(.secondary)
+                    Text("Keep Working  2.0.0 Beta 9   ·   \(tr("本地测试版"))").font(.callout).foregroundColor(.secondary)
                 }
             }.padding(3).padding(.bottom,24)
         }

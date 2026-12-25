@@ -18,7 +18,7 @@ bash build.sh
 bash Tests/Shared/verify-package.sh "dist/干活不能停.app"
 ```
 
-Set `KW_SIGN_IDENTITY` to your own Developer ID Application identity if you have multiple signing identities. The script signs and packages locally. It does not notarize or upload the result. The prebuilt Beta 8 uses the signed helper. See the [helper notes in Chinese](ControlHelper/README.md).
+Set `KW_SIGN_IDENTITY` to your own Developer ID Application identity if you have multiple signing identities. The script signs and packages locally. It does not notarize or upload the result. The prebuilt Beta 9 uses the signed helper. See the [helper notes in Chinese](ControlHelper/README.md).
 
 ### Preview and check idle behavior
 

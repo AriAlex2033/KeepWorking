@@ -4,6 +4,10 @@ final class Board: CoolingDevice {
     private let reader = CoolingReader()
     private let local:Bool
     init(local:Bool = false) { self.local = local }
+    #if SHARED_CONTROL
+    // Only the signed, journaled service can hold this board for a session.
+    var requiresHandoff: Bool { local }
+    #endif
     func sample() -> CoolingSample { reader.read() }
     func verified(_ ranges: [ClosedRange<Int>]) -> Bool {
         if local {
@@ -49,7 +53,7 @@ final class Board: CoolingDevice {
     func handoff(_ enable: Bool) -> Bool {
         let fresh = reader.read()
         guard local, CoolingCapability.eligible(fresh), fresh.automaticLanes,
-              !enable || (fresh.free && fresh.modes.contains(3) && fresh.ready(at:Date(), guardedSession:true))
+              !enable || (fresh.free && fresh.ready(at:Date(), guardedSession:true))
               else { return false }
         return reader.smc?.changeHandoff(enable) == true
     }

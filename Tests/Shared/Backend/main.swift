@@ -59,7 +59,7 @@ func call(_ id:UUID, _ request:CoolingCommand, invalid:Data?=nil) -> CoolingRepl
 }
 var demand = CoolingProfile()
 demand.mode = .full
-require(call(a,.apply(demand)) == .probing)
+require(call(a,.apply(demand)) == .tracking)
 require(!service.reserveRemoval(admin))
 require(call(b,.check) == .occupied)
 require(call(b,.release) == .occupied)

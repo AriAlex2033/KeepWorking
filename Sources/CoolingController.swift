@@ -36,7 +36,7 @@ final class CoolingController: ObservableObject {
         #endif
     }
     var canControl: Bool {
-        guard !releasing, !stopped, !sleeping, !checking, !authorizing, !needsRecovery else { return false }
+        guard !busy, !stopped, !sleeping, !needsRecovery else { return false }
         if localCapable { return localReady }
         #if SHARED_CONTROL
         return false
@@ -45,7 +45,7 @@ final class CoolingController: ObservableObject {
         #endif
     }
     var canTest: Bool { localCapable && canControl && local == nil }
-    var busy: Bool { authorizing || checking || releasing }
+    var busy: Bool { authorizing || preparing != nil || releasing }
     var canReturn: Bool { !releasing && (session != nil || local != nil || needsRecovery || wakeProfile != nil) }
     var controlProgress: String? {
         if releasing { return tr("正在恢复") }
@@ -54,7 +54,7 @@ final class CoolingController: ObservableObject {
         #else
         if authorizing { return tr("等待授权") }
         #endif
-        if checking { return tr("正在测试") }
+        if let preparing { return tr(preparing == .probing ? "正在测试" : preparing.key) }
         if needsRecovery { return tr("等待恢复") }
         if wakeProfile != nil { return tr("等待恢复调速") }
         return nil
@@ -62,7 +62,7 @@ final class CoolingController: ObservableObject {
     var status: String {
         if sleeping { return tr("睡眠期间暂停监测") }
         if needsRecovery { return tr("上次调速未结束，请点击系统自动恢复") }
-        if checking && !authorizing && !releasing && sample.automaticLanes &&
+        if preparing == .starting && !authorizing && !releasing && sample.automaticLanes &&
             (sample.modes.contains(3) || sample.speeds.contains(0)) {
             return tr("正在启动风扇，可能需要十几秒")
         }
@@ -81,10 +81,10 @@ final class CoolingController: ObservableObject {
             #if SHARED_CONTROL
             if localReady {
                 let state = SharedControl.shared.state
-                return tr(state == .enabled ? "调速前会短暂提速，验证风扇能恢复系统自动。" : state.key)
+                return tr(state == .enabled ? "直接应用目标转速。只有点「测试调速」时才会进行测试。" : state.key)
             }
             #else
-            if localReady { return tr("调速时由 macOS 请求授权，先短暂提速并验证自动恢复。") }
+            if localReady { return tr("macOS 授权后将直接应用目标转速。") }
             #endif
             return tr("读数异常或热压力过高，已停止调速")
         }
@@ -156,7 +156,7 @@ final class CoolingController: ObservableObject {
     }
     private var sendingSince: Date?
     @Published private var releasing = false
-    @Published private var checking = false
+    @Published private var preparing: CoolingReply?
     @Published private var authorizing = false
     private var local: CoolingSession?
     // Keep a background fan heartbeat responsive without acquiring an
@@ -167,7 +167,7 @@ final class CoolingController: ObservableObject {
     private let interactive: Bool
     private let allowEnrollment: Bool
     private let makeSession: () -> CoolingSession?
-    private var lastReply: CoolingReply?
+    private var reportedTracking = false
     private var localRestoreOnly = false
 
     init(defaults: UserDefaults = .standard, monitoring: Bool = true, interactive: Bool = true, allowEnrollment: Bool = true,
@@ -267,9 +267,6 @@ final class CoolingController: ObservableObject {
         if local != nil {
             guard !releasing, !localRestoreOnly else { return }
             guard previous == ranges, localReady else { stopIfNeeded(); return }
-            if active != nil && next.free && !checking {
-                message = "正在核验风扇响应"
-            }
             if !authorizing { sendLocal() }
         } else if active != nil {
             guard previous == ranges, canControl else { stopIfNeeded(); return }
@@ -414,7 +411,7 @@ final class CoolingController: ObservableObject {
                 return
             }
             releasing = true
-            checking = false
+            preparing = nil
             message = "正在恢复"
             if let done { releaseWaiters.append(done) }
             let ack: (CoolingReply) -> Void = { [weak self, weak channel] reply in
@@ -587,7 +584,7 @@ extension CoolingController {
         else { guard localReady else { return } }
         localRequest = request
         if local != nil {
-            message = "正在核验风扇响应"
+            message = "正在调节转速"
             sendLocal()
             return
         }
@@ -597,9 +594,13 @@ extension CoolingController {
             fanActivity = ProcessInfo.processInfo.beginActivity(options:[.userInitiatedAllowingIdleSystemSleep],
                                                                reason:"Monitor active fan control")
         }
-        lastReply = nil
+        reportedTracking = false
         authorizing = true
-        checking = !localRestoreOnly
+        switch request {
+        case .apply: preparing = .starting
+        case .check: preparing = .probing
+        case .release: preparing = nil
+        }
         #if SHARED_CONTROL
         message = "正在连接辅助程序"
         #else
@@ -613,7 +614,7 @@ extension CoolingController {
                 self.finishLocal(client,result:.sensors)
                 return
             }
-            self.message = self.localRestoreOnly ? "正在恢复":CoolingReply.probing.key
+            self.message = self.preparing?.key ?? "正在恢复"
             self.sendLocal()
         }
     }
@@ -630,15 +631,28 @@ extension CoolingController {
                 self.finishLocal(client,result:result)
                 return
             }
-            // A slow handoff can span several normal poll ticks. Obtain
-            // fresh readings as soon as it completes, before the watchdog.
-            if self.timer != nil && Date().timeIntervalSince(sentAt) >= 1.5 { self.poll() }
-            if result == .probing {
-                self.checking = true
+            if result == .probing || result == .starting || result == .resuming {
+                // Only an explicit diagnostic can report a test. A control
+                // request must never be silently converted into one.
+                switch (request,result) {
+                case (.check,.probing), (.apply,.starting), (.apply,.resuming): break
+                default: self.end(reason:CoolingReply.rejected.key); return
+                }
+                if result == .resuming && self.preparing != result {
+                    self.reportedTracking = false
+                    self.onEvent?(tr(result.key),false)
+                }
+                self.preparing = result
                 self.message = result.key
+                // Poll faster only while waiting for a rotor to start.
+                // Use a single timer and never overlap control requests.
+                if result != .probing {
+                    self.timer?.fireDate = Date(timeIntervalSinceNow:0.22)
+                }
                 return
             }
-            self.checking = false
+            self.preparing = nil
+            if self.timer != nil && Date().timeIntervalSince(sentAt) >= 1.5 { self.poll() }
             guard case .apply(let accepted) = request else {
                 self.end(reason:CoolingReply.rejected.key)
                 return
@@ -648,16 +662,19 @@ extension CoolingController {
                 return
             }
             let changed = self.active != accepted
+            if changed { self.reportedTracking = false }
             self.active = accepted
             self.mode = accepted.mode
-            self.message = result.key
+            self.message = result == .responding ? "正在调节转速" : result.key
             if changed, let encoded=try? JSONEncoder().encode(accepted) {
                 self.prefs.set(encoded,forKey:self.lastKey)
             }
-            if changed || (result == .tracking && self.lastReply != result) {
+            // A curve moving in and out of tolerance is normal. Announce
+            // its first confirmation, not every fluctuation as a restart.
+            if changed || (result == .tracking && !self.reportedTracking) {
                 self.onEvent?(tr(result.key),false)
             }
-            self.lastReply = result
+            if result == .tracking { self.reportedTracking = true }
         }
     }
 
@@ -672,9 +689,9 @@ extension CoolingController {
         channel.invalidate()
         localRequest = nil
         localRestoreOnly = false
-        lastReply = nil
+        reportedTracking = false
         active = nil
-        checking = false
+        preparing = nil
         authorizing = false
         releasing = false
         sendingSince = nil

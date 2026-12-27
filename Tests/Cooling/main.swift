@@ -22,7 +22,8 @@ final class SimulatedBoard: CoolingDevice {
     var preventRelease = false
     var requiresHandoff = false
     var handoffDelay: TimeInterval = 0
-    var parkOnFirstWrite = false
+    var modeWrites = [Int]()
+    var demandWrites = [[Int]]()
     var handoffs = [Bool]()
     var refuseClear = false
     func handoff(_ enable: Bool) -> Bool {
@@ -38,10 +39,7 @@ final class SimulatedBoard: CoolingDevice {
     func verified(_ ranges: [ClosedRange<Int>]) -> Bool { allow && ranges == expected }
     func manual(_ lane: Int, _ enabled: Bool) -> Bool {
         writes += 1
-        if enabled && parkOnFirstWrite {
-            parkOnFirstWrite = false
-            state.modes = [3,3]
-        }
+        modeWrites.append((enabled ? 1 : -1) * (lane + 1))
         if enabled && requiresHandoff && state.modes[lane] == 3 { return false }
         if lane == delayedLane {
             if enabled { delayedPending=true; return false }
@@ -54,6 +52,7 @@ final class SimulatedBoard: CoolingDevice {
     func set(_ lane: Int, rpm: Int) -> Bool {
         writes += 1
         guard writeFailure != lane, state.limits[lane].contains(rpm) else { return false }
+        demandWrites.append([lane,rpm])
         state.targets[lane] = rpm
         return true
     }
@@ -256,7 +255,8 @@ func testTrial() {
             check(step(2,.check) == .testPassed)
             check(step(3) == .disconnected)
         case 1:
-            check(step(0) == .probing)
+            check(step(0) == .responding)
+            check(b.demandWrites == [[0,5777],[1,5777]] && b.modeWrites == [1,2])
             b.state.speeds = [1950,2240]
             check(step(1.5) == .responding)
             check(b.state.targets == [5777,5777])
@@ -290,27 +290,27 @@ func testTrial() {
             b.writeFailure = 1
             check(step(0) == .targetDenied)
         case 7:
-            check(step(0) == .probing)
-            b.state.speeds = [1950,1600] // A single stalled lane fails the pair.
-            for t in 1...11 { check(step(Double(t)) == .probing) }
-            check(step(12) == .stalled)
+            check(step(0) == .responding)
+            b.state.speeds = [5777,1600] // A single stalled lane fails the pair.
+            for t in 1...10 { check(step(Double(t)) == .responding) }
+            check(step(11) == .stalled)
         case 8:
-            check(step(0) == .probing)
+            check(step(0) == .responding)
             check(step(6) == .disconnected)
         case 9:
-            check(step(0) == .probing)
+            check(step(0) == .responding)
             b.state.pressure = .serious
             check(step(1.5) == .sensors)
         case 10:
-            check(step(0) == .probing)
+            check(step(0) == .responding)
             b.preventRelease = true
             b.state.speeds = b.state.targets
-            check(step(1) == .restoreFailed && j.pending)
+            check(step(1,.release) == .restoreFailed && j.pending)
             b.preventRelease = false
             check(CoolingRegulator(b,j,guardedSession:true).release())
         case 11:
             b.state.cpu = 108
-            check(step(0) == .probing && b.state.targets == [5777,5777])
+            check(step(0) == .responding && b.state.targets == [5777,5777])
             b.state.speeds = [2150,2323]
             check(step(1.5) == .responding)
             check(step(2,.release) == .automatic)
@@ -319,14 +319,14 @@ func testTrial() {
             bad.fixed = [-1,-1]
             check(step(0,.apply(bad)) == .rejected && b.writes==0)
         case 13:
-            check(step(0) == .probing)
+            check(step(0) == .responding)
             check(step(0.1,.release) == .automatic)
         case 14:
             var curve = CoolingProfile()
             curve.adapt(to:b.state.limits)
-            check(step(0,.apply(curve)) == .probing)
+            check(step(0,.apply(curve)) == .responding)
             b.state.speeds=b.state.targets
-            check(step(1,.apply(curve)) == .responding)
+            check(step(1,.apply(curve)) == .tracking)
             check(b.state.targets == curve.requested(at:66,ranges:b.state.limits))
             b.state.speeds=b.state.targets
             check(step(2,.apply(curve)) == .tracking)
@@ -335,7 +335,7 @@ func testTrial() {
             check(b.state.targets == curve.requested(at:79,ranges:b.state.limits))
             check(step(4,.release) == .automatic)
         default:
-            check(step(0) == .probing)
+            check(step(0) == .responding)
             b.state.cpu = nil
             check(step(1) == .sensors)
         }
@@ -417,13 +417,14 @@ func testParkedFans() {
         }
         if scenario == 15 {
             b.state.modes = [0,0]
-            b.parkOnFirstWrite = true
+            // A warm, automatic pair can park before the first target.
             b.handoffDelay = 2.5
-            check(beat(0) == .probing && b.state.testMode == 1)
-            for delay in [3.0,6.0,9.0,10.0] { check(beat(delay) == .probing) }
+            check(beat(0) == .starting && b.state.testMode == 1 && b.writes == 0)
+            b.state.modes = [3,3]
+            for delay in [3.0,6.0,9.0,10.0] { check(beat(delay) == .starting) }
             b.state.modes = [0,0]
             b.state.speeds = [1350,1458]
-            check(beat(11) == .probing && b.state.modes == [1,1])
+            check(beat(11) == .responding && b.state.modes == [1,1])
             check(beat(12,.release) == .automatic && b.state.free && !j.pending)
             continue
         }
@@ -437,15 +438,16 @@ func testParkedFans() {
             check(beat(0) == .recordFailed && b.handoffs.isEmpty && b.writes == 0)
             continue
         }
-        check(beat(0) == .probing && j.record?.ownsHandoff == true && b.state.testMode == 1)
-        check(beat(1.5) == .probing && b.state.automaticLanes)
+        let waiting:CoolingReply = scenario == 13 ? .probing : .starting
+        check(beat(0) == waiting && j.record?.ownsHandoff == true && b.state.testMode == 1)
+        check(beat(1.5) == waiting && b.state.automaticLanes)
         switch scenario {
         case 1:
             check(beat(2,.release) == .automatic)
         case 2:
             check(beat(7) == .disconnected)
         case 3:
-            for n in [3.0,6.0,8.0] { check(beat(n) == .probing) }
+            for n in [3.0,6.0,8.0] { check(beat(n) == waiting) }
             check(beat(9) == .modeDenied)
         case 4:
             b.state.pressure = .serious
@@ -460,15 +462,15 @@ func testParkedFans() {
         case 14:
             b.state.modes = [0,0]
             b.state.speeds = [1350,150]
-            for n in [3.0,6.0,9.0,12.0,15.0] { check(beat(n) == .probing && b.state.automaticLanes) }
+            for n in [3.0,6.0,9.0,12.0,15.0] { check(beat(n) == waiting && b.state.automaticLanes) }
             check(beat(16) == .stalled)
         default:
             b.state.modes = [0,0]
-            check(beat(3) == .probing && b.state.automaticLanes)
+            check(beat(3) == waiting && b.state.automaticLanes)
             b.state.speeds = [850,955]
-            check(beat(3.5) == .probing && b.state.automaticLanes)
+            check(beat(3.5) == waiting && b.state.automaticLanes)
             b.state.speeds = [1360,1430]
-            check(beat(4) == .probing && b.state.modes == [1,1] && b.state.testMode == 1)
+            check(beat(4) == (scenario == 13 ? .probing:.responding) && b.state.modes == [1,1] && b.state.testMode == 1)
             if scenario == 7 {
                 check(CoolingRegulator(b,j,guardedSession:true).release())
             } else if scenario == 13 {
@@ -476,15 +478,16 @@ func testParkedFans() {
                 check(beat(6) == .testPassed && b.state.free && b.handoffs == [true,false])
             } else {
                 b.state.speeds = b.state.targets
-                check(beat(6) == .probing && b.state.modes == [0,0] && b.handoffs == [true])
-                check(j.record?.waitingForLanes == true && b.state.testMode == 1)
+                check(beat(6) == .tracking && b.state.modes == [1,1] && b.handoffs == [true])
+                check(j.record?.waitingForLanes != true && b.state.testMode == 1)
+                check(b.modeWrites == [1,2] && b.demandWrites == [[0,5777],[1,5777]])
                 if scenario == 11 || scenario == 12 {
                     if scenario == 11 { check(beat(7,.release) == .automatic) }
                     else { check(CoolingRegulator(b,j,guardedSession:true).release()) }
                     check(!j.pending && b.state.free && b.handoffs == [true,false])
                     continue
                 }
-                check(beat(8) == .responding && b.state.targets == [5777,5777])
+                check(beat(8) == .tracking && b.state.targets == [5777,5777])
                 b.state.speeds = b.state.targets
                 check(beat(10) == .tracking && j.record?.ownsHandoff == true)
                 if scenario == 8 { b.state.gpu = nil; check(beat(11).failed) }
@@ -493,17 +496,84 @@ func testParkedFans() {
         }
         check(!j.pending && b.state.free && b.state.testMode == 0 && b.handoffs.last == false)
     }
-    let b = dualBoard(), j = MemoryLease()
-    let t = CoolingTrial(b,journal:j)
-    for cycle in 0...2 {
-        let start = now.addingTimeInterval(Double(cycle * 3))
-        b.state.captured = start
-        check(t.step(request,at:start) == .probing)
+    // Only retry lanes that returned to automatic. The other fan must
+    // never be released or receive a diagnostic target during a repair.
+    for scenario in 0...8 {
+        let b = dualBoard(), j = MemoryLease()
+        b.requiresHandoff = true
+        let t = CoolingTrial(b,journal:j)
+        func tick(_ seconds:Double, _ cmd:CoolingCommand? = nil) -> CoolingReply {
+            b.state.captured = now.addingTimeInterval(seconds)
+            return t.step(cmd ?? request,at:b.state.captured)
+        }
+        check(tick(0) == .starting && b.handoffs == [true] && b.writes == 0)
+        check(tick(0.25) == .responding && b.state.targets == [5777,5777])
         b.state.speeds = b.state.targets
-        check(!t.step(request,at:start.addingTimeInterval(1)).failed)
-        b.state.modes = [3,1]
-        let response = t.step(request,at:start.addingTimeInterval(2))
-        check(response == (cycle == 2 ? .refused:.probing) && b.state.free && !j.pending)
+        for n in 1...165 { check(tick(Double(n)) == .tracking) }
+        check(b.modeWrites == [1,2] && b.demandWrites == [[0,5777],[1,5777]])
+        b.state.modes = [0,1]
+        b.state.targets[0] = 1350
+        switch scenario {
+        case 0:
+            check(tick(166) == .tracking && b.modeWrites == [1,2,1])
+            check(b.demandWrites == [[0,5777],[1,5777],[0,5777]])
+            b.state.modes = [1,0]
+            check(tick(167) == .tracking && b.modeWrites == [1,2,1,2])
+            b.state.modes = [0,0]
+            check(tick(168) == .refused)
+        case 1:
+            b.state.modes = [3,1]
+            b.state.speeds[0] = 0
+            for n in 166...171 {
+                check(tick(Double(n)) == .resuming && b.modeWrites == [1,2] && b.handoffs == [true])
+                check(b.state.targets[1] == 5777 && b.state.modes[1] == 1)
+            }
+            b.state.modes = [0,1]
+            b.state.speeds[0] = 1400
+            check(tick(172) == .responding && b.modeWrites == [1,2,1])
+            check(b.state.targets == [5777,5777])
+            check(tick(173,.release) == .automatic)
+        case 2:
+            b.state.modes = [3,3]
+            b.state.testMode = 0
+            check(tick(166) == .resuming && b.modeWrites == [1,2])
+            b.state.modes = [0,0]
+            check(tick(167) == .tracking && b.demandWrites.suffix(2) == [[0,5777],[1,5777]])
+            check(tick(168,.release) == .automatic)
+        case 3:
+            b.state.cpu = 98
+            check(tick(166) == .refused && b.modeWrites == [1,2,-2])
+        case 4:
+            b.state.pressure = .serious
+            check(tick(166).failed && b.modeWrites == [1,2,-2])
+        case 5:
+            b.state.targets[1] = 2900
+            check(tick(166).failed && b.modeWrites == [1,2] && b.state.targets[1] == 2900)
+            check(j.pending && b.state.testMode == 1)
+            b.state.modes = [0,0]
+            check(CoolingRegulator(b,j,guardedSession:true).release())
+        case 6:
+            b.state.modes = [3,3]
+            check(tick(166) == .resuming)
+            check(tick(167,.release) == .automatic)
+        case 7:
+            check(tick(166,.check) == .rejected)
+        default:
+            b.state.modes = [0,0]
+            var curve = CoolingProfile()
+            curve.adapt(to:b.state.limits)
+            check(tick(166,.apply(curve)) == .tracking)
+            check(b.state.targets == [5597,5597] && b.handoffs == [true])
+            for n in 167...346 {
+                b.state.cpu = n % 4 == 0 ? 85:63
+                b.state.speeds = b.state.targets
+                let phase = tick(Double(n),.apply(curve))
+                check(phase == .responding || phase == .tracking || phase == .limited)
+                check(b.state.modes == [1,1] && b.modeWrites == [1,2,1,2] && b.handoffs == [true])
+            }
+            check(tick(347,.release) == .automatic)
+        }
+        check(b.state.free && !j.pending && b.handoffs.last == false)
     }
     print("PASS parked fans, zero RPM, mixed modes, direct and delayed handoff, interrupted acquisition, crash recovery, bounded reacquisition")
 }
@@ -530,7 +600,7 @@ func testJourney() {
     let suite = "local.ari.LidStay.Tests."+UUID().uuidString
     let preferences = UserDefaults(suiteName:suite)!
     defer { preferences.removePersistentDomain(forName:suite) }
-    for i in 0..<8 {
+    for i in 0..<9 {
         let link = SimulatedConnection()
         let c = CoolingController(defaults:preferences, monitoring:false,interactive:i != 7, makeSession:{link})
         c.receive(fixture)
@@ -554,7 +624,7 @@ func testJourney() {
             c.receive(fixture)
             check(!c.busy && !c.canReturn && link.invalidated && c.status == tr(CoolingReply.testPassed.key))
         case 3:
-            link.responses = [.probing,.responding,.tracking,.automatic]
+            link.responses = [.starting,.responding,.tracking,.automatic]
             c.fullSpeed()
             link.answer?(nil)
             check(c.busy && c.mode == .automatic)
@@ -566,13 +636,13 @@ func testJourney() {
             c.prepareToQuit { ok=$0 }
             check(link.invalidated && ok && !c.busy && c.mode == .automatic)
         case 4:
-            link.responses = [.probing,.refused]
+            link.responses = [.starting,.refused]
             c.applyPreset(2)
             link.answer?(nil)
             c.receive(fixture)
             check(link.invalidated && !c.busy && c.status == tr(CoolingReply.refused.key))
         case 5:
-            link.responses = [.probing,.automatic]
+            link.responses = [.starting,.automatic]
             c.fullSpeed()
             link.answer?(nil)
             var invalid = fixture
@@ -580,7 +650,7 @@ func testJourney() {
             c.receive(invalid)
             check(link.invalidated && c.mode == .automatic && !c.canControl)
         case 6:
-            link.responses = [.probing,.tracking,.tracking,.automatic]
+            link.responses = [.starting,.tracking,.tracking,.automatic]
             var f = c.preset(1)
             f.mode = .fixed
             c.apply(f)
@@ -591,6 +661,21 @@ func testJourney() {
             check(c.mode == .curve)
             c.returnToSystem()
             check(link.sent.count == 4 && link.invalidated && !c.canReturn)
+        case 8:
+            var events = [String]()
+            c.onEvent = { event,_ in events.append(event) }
+            link.responses = [.starting,.responding,.tracking,.responding,.tracking,.resuming,.tracking,.automatic]
+            c.applyPreset(1)
+            link.answer?(nil)
+            check(c.busy && c.controlProgress == tr(CoolingReply.starting.key))
+            for _ in 0..<4 { c.receive(fixture); check(c.mode == .curve && !c.busy) }
+            check(events.count == 2)
+            c.receive(fixture)
+            check(c.mode == .curve && c.controlProgress == tr(CoolingReply.resuming.key))
+            c.receive(fixture)
+            check(c.mode == .curve && !c.busy && events.count == 4)
+            c.returnToSystem()
+            check(link.sent.allSatisfy { if case .check = $0 { return false }; return true })
         default:
             c.testFans()
             c.fullSpeed()

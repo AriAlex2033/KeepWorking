@@ -3,6 +3,7 @@ import Foundation
 /// The production instance exists only inside the restricted fan helper.
 /// Tests use a synthetic board, synthetic time and an in-memory journal.
 protocol CoolingDevice: AnyObject {
+    var requiresHandoff: Bool { get }
     func sample() -> CoolingSample
     func verified(_ ranges: [ClosedRange<Int>]) -> Bool
     func manual(_ lane: Int, _ enabled: Bool) -> Bool
@@ -12,6 +13,7 @@ protocol CoolingDevice: AnyObject {
 }
 
 extension CoolingDevice {
+    var requiresHandoff: Bool { false }
     func handoff(_ enable: Bool) -> Bool { false }
     func waitForAutomatic(_ lease:CoolingLease) -> Bool { sample().free }
 }
@@ -54,13 +56,12 @@ final class CoolingRegulator {
         self.journal = journal
     }
 
-    // Called only after direct mode selection was refused and rolled back.
-    // Do not block the serial service queue waiting for thermal policy to
-    // yield. The client must keep sending heartbeats, even during acquisition.
+    // The verified shared board can switch between 0 and 3 as it cools.
+    // Retain one journaled handoff from startup until the user is finished.
     func beginHandoff(at now: Date) -> Bool {
         let s = hardware.sample()
-        guard guardedSession, !active, !journal.pending, !ownsHandoff,
-              s.free, s.modes.contains(3), s.localLayout, s.fanCount == 2,
+        guard guardedSession, hardware.requiresHandoff, !active, !journal.pending, !ownsHandoff,
+              s.free, s.localLayout, s.fanCount == 2,
               s.ready(at:max(now,s.captured),guardedSession:true),
               hardware.verified(s.limits) else { failure = .modeDenied; return false }
         let record = CoolingLease(limits:s.limits,original:s.targets,requested:s.targets,
@@ -72,12 +73,7 @@ final class CoolingRegulator {
     }
 
     @discardableResult
-    func release(keepHandoffForProfile: Bool = false) -> Bool {
-        // During an apply request, verify the probe can return BOTH lanes
-        // to automatic without dropping the temporary, journaled session
-        // between the probe and the user's actual profile.
-        let continueSession = keepHandoffForProfile && guardedSession && ownsHandoff && active
-        guard !keepHandoffForProfile || continueSession else { return false }
+    func release() -> Bool {
         lastUpdate = nil
         let touched = attempted
         attempted.removeAll()
@@ -86,7 +82,7 @@ final class CoolingRegulator {
         previous = nil
         sinceLow.removeAll()
         ownsHandoff = false
-        guard journal.pending else { return !continueSession }
+        guard journal.pending else { return true }
         guard let lease = journal.read(), hardware.verified(lease.limits) else { return false }
         let current = hardware.sample()
         let n = lease.limits.count
@@ -113,17 +109,6 @@ final class CoolingRegulator {
             }
             _ = hardware.manual(i, false)
         }
-        if continueSession {
-            let returned = hardware.sample()
-            guard lease.ownsHandoff == true, !otherOwner, returned.limits == lease.limits,
-                  returned.testMode == 1, returned.modes == [0,0], returned.automaticLanes,
-                  returned.targets.count == n, returned.localLayout else { return false }
-            let waiting = CoolingLease(limits:lease.limits, original:returned.targets,
-                                       requested:returned.targets, ownsHandoff:true, waitingForLanes:true)
-            guard journal.write(waiting) else { return false }
-            ownsHandoff = true
-            return true
-        }
         if guardedSession && lease.ownsHandoff == true {
             let returned = hardware.sample()
             guard returned.limits == lease.limits, returned.automaticLanes else { return false }
@@ -148,9 +133,35 @@ final class CoolingRegulator {
         return false
     }
 
+    // A lane may be restored only within the live lease and only while
+    // any still-manual lane matches the exact target we last confirmed.
+    func canResume(_ sample: CoolingSample, at now: Date) -> Bool {
+        guard guardedSession, let previous, let lastUpdate, let lease = journal.read(),
+              (0..<5).contains(now.timeIntervalSince(lastUpdate)),
+              sample.localLayout, sample.limits == lease.limits, sample.limits.count == 2,
+              sample.modes.count == 2, sample.targets.count == 2, previous.count == 2,
+              lease.requested == previous, lease.waitingForLanes != true,
+              (lease.ownsHandoff == true) == ownsHandoff,
+              sample.testMode == (ownsHandoff ? 1 : 0) else { return false }
+        return previous.indices.allSatisfy { i in
+            sample.automaticLane(i) || (sample.modes[i] == 1 && sample.targets[i] == previous[i])
+        }
+    }
+
+    // A returning rotor can take longer than a heartbeat deadline to spin
+    // up. Only a live, fresh heartbeat can renew the existing lease.
+    func awaitRotation(_ sample: CoolingSample, at now: Date) -> Bool {
+        guard canResume(sample,at:now), sample.pressure == .nominal,
+              let hotspot = sample.temperature(.hotspot), hotspot < 95,
+              sample.ready(at:max(now,sample.captured),guardedSession:true,allowHandoff:ownsHandoff),
+              sample.modes.indices.allSatisfy({ sample.automaticLane($0) || sample.speeds[$0] > 0 }) else { return false }
+        lastUpdate = now
+        return true
+    }
+
     /// A fresh hardware sample is mandatory even for a fixed speed or full
     /// speed request. The client's display readings cannot grant authority.
-    func refresh(_ profile: CoolingProfile, now: Date) -> Bool {
+    func refresh(_ profile: CoolingProfile, now: Date, resuming: Bool = false) -> Bool {
         failure = .refused
         let sample = hardware.sample()
         let checkedAt = max(now, sample.captured)
@@ -177,10 +188,16 @@ final class CoolingRegulator {
         if ownsHandoff {
             guard journal.read()?.ownsHandoff == true, sample.testMode == 1 else { return reject() }
         }
+        var reclaim = Set<Int>()
         if let previous, let lastUpdate {
             let elapsed = now.timeIntervalSince(lastUpdate)
-            guard (0..<5).contains(elapsed), sample.modes.allSatisfy({ $0 == 1 }),
-                  sample.targets == previous, sample.limits == journal.read()?.limits else { return reject() }
+            if resuming {
+                guard canResume(sample, at:now), sample.pressure == .nominal, hotspot < 95 else { return reject() }
+                reclaim = Set(demand.indices.filter(sample.automaticLane))
+            } else {
+                guard (0..<5).contains(elapsed), sample.modes.allSatisfy({ $0 == 1 }),
+                      sample.targets == previous, sample.limits == journal.read()?.limits else { return reject() }
+            }
             for i in demand.indices where profile.mode == .curve {
                 demand[i] = profile.response.limitingDrop(from: previous[i], to: demand[i], over: elapsed)
             }
@@ -197,16 +214,17 @@ final class CoolingRegulator {
                 if now.timeIntervalSince(low) >= 10 { return reject(.stalled) }
             } else { sinceLow[i] = nil }
         }
-        if previous != demand {
+        if previous != demand || !reclaim.isEmpty {
             let claim = CoolingLease(limits:sample.limits,original:sample.targets,requested:demand,
                                      ownsHandoff:ownsHandoff ? true:nil)
             guard journal.write(claim) else { return reject(.recordFailed) }
             for i in demand.indices {
-                if previous == nil { attempted.insert(i) }
-                if previous == nil && !hardware.manual(i, true) {
-                    return reject(.modeDenied)
+                let enable = previous == nil || reclaim.contains(i)
+                if enable {
+                    attempted.insert(i)
+                    guard hardware.manual(i,true) else { return reject(.modeDenied) }
                 }
-                if previous?[i] != demand[i] && !hardware.set(i, rpm: demand[i]) { return reject(.targetDenied) }
+                if (enable || previous?[i] != demand[i]) && !hardware.set(i, rpm: demand[i]) { return reject(.targetDenied) }
             }
             let confirm = hardware.sample()
             guard confirm.ready(at:max(now,confirm.captured),guardedSession:guardedSession,allowHandoff:ownsHandoff),
@@ -217,6 +235,7 @@ final class CoolingRegulator {
             // Drop the pre-change fallback as soon as readback succeeds.
             guard journal.write(.init(limits:sample.limits, original:demand, requested:demand,
                                       ownsHandoff:ownsHandoff ? true:nil)) else { return reject(.recordFailed) }
+            attempted.removeAll()
         }
         lastDemand = demand
         previous = demand

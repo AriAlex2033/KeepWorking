@@ -61,7 +61,7 @@ func checkConnection(_ scenario: Int) {
     }
     var full=CoolingProfile()
     full.mode = .full
-    verify(call(.apply(full)) == .probing)
+    verify(call(.apply(full)) == .tracking)
     if scenario==0 {
         Thread.sleep(forTimeInterval:0.82)
         verify(call(.apply(full)) == .tracking)

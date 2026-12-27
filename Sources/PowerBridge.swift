@@ -36,7 +36,7 @@ enum PowerBridge {
     static let program = "KWControl"
     // v2 includes the mode-3 fan handoff. The v1 handshake and two-lease
     // removal reservation remain callable for an in-place helper upgrade.
-    static let protocolVersion = 7
+    static let protocolVersion = 8
     #else
     static let daemon = client + ".Power"
     static let program = "KWPower"

@@ -14,13 +14,17 @@ enum CoolingReply: UInt8, Codable {
     case probing = 1, responding, tracking, limited, automatic, testPassed
     case rejected, occupied, sensors, refused, stalled, restoreFailed, disconnected, cancelled, authorization
     case modeDenied, targetDenied, recordFailed
-    var failed: Bool { rawValue >= Self.rejected.rawValue }
+    // Append rather than renumbering responses understood by older clients.
+    case starting, resuming
+    var failed: Bool { (Self.rejected.rawValue...Self.recordFailed.rawValue).contains(rawValue) }
     var key: String {
         switch self {
         case .modeDenied: return "系统未接受手动风扇模式"
         case .targetDenied: return "目标转速写入失败"
         case .recordFailed: return "无法保存风扇恢复记录"
         case .probing: return "正在测试双风扇响应"
+        case .starting: return "正在启动风扇"
+        case .resuming: return "正在恢复调速"
         case .responding: return "目标已写入，正在核对实测转速"
         case .tracking: return "双风扇实测转速已确认"
         case .limited: return "温度偏高，已提高最低转速"

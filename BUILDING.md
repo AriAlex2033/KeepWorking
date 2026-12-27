@@ -9,7 +9,7 @@ KW_SHARED_CONTROL=0 KW_SIGN_IDENTITY=- bash build.sh
 bash test.sh
 ```
 
-The app lands in `.build/legacy-only/`. This development build uses ad hoc signing. It does not include the shared Developer ID helper, so hardware controls can require one-off administrator approval. The test suite uses simulated power and fan operations. Run it in a normal local terminal that allows Unix domain sockets.
+The app lands in `.build/legacy-only/`. This development build uses ad hoc signing. It does not include the shared Developer ID helper, so hardware controls can require one-off administrator approval. The test suite uses simulated power and fan operations. Return the fans to system control before running tests in a local terminal that allows Unix domain sockets.
 
 ### Signed build
 
@@ -18,7 +18,7 @@ bash build.sh
 bash Tests/Shared/verify-package.sh "dist/干活不能停.app"
 ```
 
-Set `KW_SIGN_IDENTITY` to your own Developer ID Application identity if you have multiple signing identities. The script signs and packages locally. It does not notarize or upload the result. The prebuilt Beta 9 uses the signed helper. See the [helper notes in Chinese](ControlHelper/README.md).
+Set `KW_SIGN_IDENTITY` to your own Developer ID Application identity if you have multiple signing identities. The script signs and packages locally. It does not notarize or upload the result. The prebuilt Beta 10 uses the signed helper. See the [helper notes in Chinese](ControlHelper/README.md).
 
 ### Preview and check idle behavior
 
@@ -57,7 +57,7 @@ bash Tests/Preview/run.sh --dashboard
 bash Tests/Preview/run.sh --navigation
 ```
 
-开发构建不具备签名版的共享授权，启用硬件功能可能单次请求管理员验证。若只看界面，运行预览即可。
+开发构建不具备签名版的共享授权，启用硬件功能可能单次请求管理员验证。运行测试前请先把风扇交还系统，以免正在使用的调速记录影响模拟测试。若只看界面，运行预览即可。
 
 ```sh
 # 使用本机 Developer ID Application 证书构建带共享后台服务的版本

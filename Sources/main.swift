@@ -3,7 +3,7 @@ import ServiceManagement
 
 if CommandLine.arguments.contains("--diagnose") {
     let state = PowerSnapshot.read()
-    print("干活不能停 2.0.0 Beta 9 — 只读诊断")
+    print("干活不能停 2.0.0 Beta 10 — 只读诊断")
     print("macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
     print("SleepDisabled: \(state.sleepDisabled.map { $0 ? "1" : "0" } ?? "unknown")")
     print("Lid: \(state.lidClosed.map { $0 ? "closed" : "open" } ?? "unknown")")
@@ -75,6 +75,9 @@ if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--probe-cont
 }
 if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--verify-shared" {
     exit(SharedCheck.verify() ? 0:3)
+}
+if CommandLine.arguments.count == 2 && CommandLine.arguments[1] == "--verify-continuity" {
+    exit(SharedCheck.continuity() ? 0:3)
 }
 #endif
 

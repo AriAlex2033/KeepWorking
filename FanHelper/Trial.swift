@@ -1,8 +1,7 @@
 import Foundation
 
-/// A local session must actually move both rotors upward and prove that it can
-/// give both back to the system. No durable permission or compatibility entry
-/// is created. The test is driven by fresh GUI heartbeats so it can be cancelled.
+/// One signed fan session. A user-requested test and a live profile have
+/// separate paths. Normal control verifies the user's actual targets in place.
 final class CoolingTrial {
     let regulator: CoolingRegulator
     private let board: CoolingDevice
@@ -10,7 +9,7 @@ final class CoolingTrial {
     private var firstTest: Date?
     private var trialProfile: CoolingProfile?
     private var testOnly: Bool?
-    private var qualified = false
+    private var repairStarted: Date?
     private var closed = false
     private var unmatchedSince: Date?
     private var lastHeartbeat: Date?
@@ -41,43 +40,63 @@ final class CoolingTrial {
             && s.ready(at:max(now,s.captured),guardedSession:true,allowHandoff:regulator.ownsHandoff)
     }
 
-    // A direct attempt on a parked fan may be rejected by firmware. Only
-    // after a verified rollback, start the shared, recoverable handoff.
-    private func apply(_ profile: CoolingProfile, at now: Date) -> CoolingReply? {
-        let before = board.sample()
-        // Either lane can change from 0 to 3 while a direct request is in
-        // flight. beginHandoff re-samples and requires mode 3 after rollback.
-        let direct = !regulator.active && !regulator.ownsHandoff && before.free
-        if regulator.refresh(profile, now:now) { return nil }
-        guard direct, regulator.failure == .modeDenied,
-              regulator.beginHandoff(at:now) else { return stop(regulator.failure) }
-        // The failed direct attempt, rollback and flag readback can take
-        // several seconds. Start the motor deadline at the verified edge.
-        handoffStarted = max(now, board.sample().captured)
-        return .probing
+
+    private func mayResume(_ s: CoolingSample) -> Bool {
+        s.pressure == .nominal && (s.temperature(.hotspot) ?? 120) < 95
     }
 
-    // Firmware may take one or both lanes back during a long session.
-    // Only retry a known automatic transition; never fight a foreign target,
-    // a new diagnostic owner, or repeated thermal-policy takeovers.
-    private func retryAutomatic(_ sample: CoolingSample, at now: Date) -> CoolingReply {
-        let demand = regulator.lastDemand
-        guard demand.count == 2, sample.modes.indices.allSatisfy({ i in
-            sample.automaticLane(i) || (sample.modes[i] == 1 && sample.targets[i] == demand[i])
-        }) else { return stop(.occupied) }
-        reacquisitions.removeAll { now.timeIntervalSince($0) > 60 }
-        guard reacquisitions.count < 2, sample.pressure == .nominal,
-              (sample.temperature(.hotspot) ?? 120) < 95 else { return stop(.refused) }
-        guard regulator.release(), board.sample().free else { return stop(.restoreFailed) }
-        reacquisitions.append(now)
-        qualified = false
-        baseline = nil
-        firstTest = nil
-        trialProfile = nil
-        unmatchedSince = nil
-        worstError = nil
-        previousTarget = []
-        return .probing
+    // Select a route once, before writing any target. A warm pair can
+    // otherwise fall back to parked mode as soon as macOS sees a cool die.
+    private func start(_ sample: CoolingSample, at now: Date) -> CoolingReply? {
+        guard sample.free, !regulator.pending else { return stop(.occupied) }
+        guard board.requiresHandoff else { return nil }
+        guard regulator.beginHandoff(at:now) else { return stop(regulator.failure) }
+        handoffStarted = max(now,board.sample().captured)
+        return waiting
+    }
+
+    private var waiting: CoolingReply {
+        if testOnly == true { return .probing }
+        return repairStarted == nil ? .starting : .resuming
+    }
+
+    // Mode 0 can precede actual rotation by seconds. Never send a speculative
+    // low target to a stopped fan, or a series of writes during spin-up.
+    private func readyToWrite(_ sample: CoolingSample, since start:Date, at now:Date) -> CoolingReply? {
+        let elapsed = now.timeIntervalSince(start)
+        guard (0..<18).contains(elapsed) else { return stop(.modeDenied) }
+        if sample.modes.contains(3) { return elapsed < 9 ? waiting : stop(.modeDenied) }
+        if sample.limits.indices.contains(where: { i in
+            sample.automaticLane(i) && sample.speeds[i] * 10 < sample.limits[i].lowerBound * 9
+        }) { return elapsed < 16 ? waiting : stop(.stalled) }
+        return nil
+    }
+
+    // Retain a still-controlled fan, the current profile and its curve
+    // smoothing history. Never start a test or reset the other fan.
+    private func prepareRepair(_ sample: CoolingSample, at now: Date) -> CoolingReply? {
+        guard testOnly == false, mayResume(sample) else { return stop(.refused) }
+        if repairStarted == nil {
+            reacquisitions.removeAll { now.timeIntervalSince($0) > 60 }
+            guard reacquisitions.count < 2 else { return stop(.refused) }
+            reacquisitions.append(now)
+            repairStarted = now
+        }
+        if regulator.ownsHandoff && sample.testMode == 0 {
+            // Firmware dropped the entire lease. Only a verified automatic
+            // pair can be claimed again. No manual writes during this gap.
+            guard sample.free else { return stop(.occupied) }
+            guard regulator.release() else { return stop(.restoreFailed) }
+            return start(board.sample(),at:now)
+        }
+        guard regulator.canResume(sample,at:now) else { return stop(.occupied) }
+        if regulator.ownsHandoff, let since = repairStarted {
+            if let reply = readyToWrite(sample,since:since,at:now) {
+                if reply == .resuming && !regulator.awaitRotation(sample,at:now) { return stop(.refused) }
+                return reply
+            }
+        }
+        return nil
     }
 
     func step(_ command: CoolingCommand, at now: Date) -> CoolingReply {
@@ -100,81 +119,54 @@ final class CoolingTrial {
         guard valid(sample, at:now) else {
             return stop(sample.testMode == 1 ? .occupied : .sensors)
         }
-        if let start = handoffStarted {
-            let elapsed = now.timeIntervalSince(start)
-            guard regulator.ownsHandoff, sample.testMode == 1, sample.automaticLanes,
-                  (0..<18).contains(elapsed) else { return stop(.modeDenied) }
-            guard sample.modes == [0,0] else {
-                return elapsed < 9 ? .probing : stop(.modeDenied)
+        if let since = handoffStarted {
+            guard regulator.ownsHandoff, sample.testMode == 1, sample.automaticLanes else {
+                return stop(.occupied)
             }
-            // Mode readback precedes target initialization and actual motor
-            // startup. A write in that gap can be silently discarded. Give
-            // the controller time to spin up without holding the service queue.
-            // Seeing the first tachometer pulse isn't enough: on a cold
-            // start firmware may still reject manual writes at 475 RPM.
-            // Wait for both rotors to enter their normal operating range.
-            let started = sample.limits.indices.allSatisfy { i in
-                sample.speeds[i] * 10 >= sample.limits[i].lowerBound * 9
-            }
-            if !started { return elapsed < 16 ? .probing : stop(.stalled) }
+            if repairStarted != nil && !mayResume(sample) { return stop(.refused) }
+            if let reply = readyToWrite(sample,since:since,at:now) { return reply }
             handoffStarted = nil
-            if !qualified {
-                // The controller can raise its targets while yielding. Rebase
-                // the short upward probe on the latest readings.
-                baseline = nil
-            }
+        } else if !regulator.active {
+            if let reply = start(sample,at:now) { return reply }
+        } else if repairStarted != nil || sample.modes != [1,1] || (regulator.ownsHandoff && sample.testMode != 1) {
+            if let reply = prepareRepair(sample,at:now) { return reply }
         }
-        if regulator.active && (sample.modes.contains(3) || sample.modes.contains(0)) {
-            return retryAutomatic(sample, at:now)
+
+        guard let profile = intent else { return checkFans(sample,at:now) }
+        let repairing = regulator.active && repairStarted != nil
+        guard regulator.refresh(profile,now:now,resuming:repairing) else { return stop(regulator.failure) }
+        repairStarted = nil
+        return observe(at:now)
+    }
+
+    /// Only the explicit Test Fans button can enter this routine.
+    private func checkFans(_ sample:CoolingSample, at now:Date) -> CoolingReply {
+        if baseline == nil {
+            baseline = sample
+            firstTest = now
+            var probe = CoolingProfile()
+            probe.mode = .fixed
+            probe.linked = false
+            probe.fixed = sample.limits.indices.map { i in
+                min(sample.limits[i].upperBound,max(sample.speeds[i],sample.targets[i],sample.limits[i].lowerBound) + 450)
+            }
+            trialProfile = probe
         }
-        if !qualified {
-            if baseline == nil {
-                guard (sample.free && !regulator.pending) ||
-                    (regulator.ownsHandoff && sample.testMode == 1 && sample.modes == [0,0])
-                    else { return stop(.occupied) }
-                // Never lower a rotary target for a capability check, even
-                // when one side is already well above the nominal idle speed.
-                baseline = sample
-                firstTest = now
-                var probe = CoolingProfile()
-                probe.mode = .fixed
-                probe.linked = false
-                probe.fixed = sample.limits.indices.map { i in
-                    min(sample.limits[i].upperBound,max(sample.speeds[i],sample.targets[i],sample.limits[i].lowerBound) + 450)
-                }
-                trialProfile = probe
-            }
-            guard let start = firstTest, let original = baseline, let probe = trialProfile else { return stop(.rejected) }
-            let elapsed = now.timeIntervalSince(start)
-            guard (0..<12).contains(elapsed) else { return stop(.stalled) }
-            // Compare tachometers with the target that was actually in force
-            // when sampled, even if the hot-die floor changes this heartbeat.
-            let requested = regulator.lastDemand
-            if let reply = apply(probe, at:now) { return reply }
-            guard elapsed >= 0.7, sample.modes == [1,1], sample.targets == requested else { return .probing }
-            let moved = requested.indices.allSatisfy { i in
-                let rpm = sample.speeds[i], initial = original.speeds[i], target = requested[i]
-                if initial+130 >= target { return abs(rpm-target) <= max(100,target/20) }
-                return rpm >= initial + 110
-            }
-            guard moved else { return .probing }
-            if regulator.ownsHandoff && testOnly == false {
-                // Dropping the shared flag here parks both motors between
-                // the verification and the requested profile. Confirm that
-                // both lanes can be returned, then reuse the same session.
-                guard regulator.release(keepHandoffForProfile:true) else { return stop(.restoreFailed) }
-                qualified = true
-                handoffStarted = now
-                return .probing
-            }
-            guard regulator.release() else { return stop(.restoreFailed) }
-            let automatic = board.sample()
-            guard valid(automatic,at:now), automatic.free else { return stop(.restoreFailed) }
-            qualified = true
-            if testOnly == true { return stop(.testPassed) }
+        guard let start = firstTest, let original = baseline, let probe = trialProfile else { return stop(.rejected) }
+        let elapsed = now.timeIntervalSince(start)
+        guard (0..<12).contains(elapsed) else { return stop(.stalled) }
+        let requested = regulator.lastDemand
+        guard regulator.refresh(probe,now:now) else { return stop(regulator.failure) }
+        guard elapsed >= 0.7, sample.modes == [1,1], sample.targets == requested else { return .probing }
+        let moved = requested.indices.allSatisfy { i in
+            let rpm = sample.speeds[i], initial = original.speeds[i], target = requested[i]
+            if initial+130 >= target { return abs(rpm-target) <= max(100,target/20) }
+            return rpm >= initial + 110
         }
-        guard let profile = intent else { return stop(.rejected) }
-        if let reply = apply(profile, at:now) { return reply }
+        return moved ? stop(.testPassed) : .probing
+    }
+
+    private func observe(at now:Date) -> CoolingReply {
         let response = board.sample()
         let requested = regulator.lastDemand
         guard valid(response,at:now), response.modes == [1,1], response.targets == requested else {

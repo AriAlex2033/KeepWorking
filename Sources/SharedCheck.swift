@@ -23,6 +23,88 @@ enum SharedCheck {
         print("Signed XPC version \(PowerBridge.protocolVersion):",result == true ? "OK":"failed")
         return result == true
     }
+
+    // A short burst won't catch the handback that can happen once the Mac
+    // cools down. Exercise the actual UI controller using isolated defaults.
+    // Observe independently of its own sampling and log any loss of control.
+    static func continuity() -> Bool {
+        guard getuid() != 0, NSRunningApplication.runningApplications(withBundleIdentifier:PowerBridge.client)
+            .allSatisfy({ $0.processIdentifier == getpid() }), safe(),
+              !FileManager.default.fileExists(atPath:CoolingWire.pending) else { return false }
+        let suite = "local.ari.LidStay.Continuity."+UUID().uuidString
+        guard let prefs = UserDefaults(suiteName:suite) else { return false }
+        defer { prefs.removePersistentDomain(forName:suite) }
+        let controller = CoolingController(defaults:prefs,allowEnrollment:false)
+        defer { controller.shutdown() }
+        let reader = CoolingReader()
+        var failed = false
+        controller.onEvent = { message,issue in
+            print("Event",message)
+            failed = failed || issue || message == tr(CoolingReply.resuming.key)
+        }
+        let connect = now
+        while !controller.canTest && now-connect < 5 { step() }
+        guard controller.canTest, controller.sample.free, safe() else { return false }
+        print("Before",controller.speeds,controller.targets,controller.sample.modes)
+        let start = now
+        var previous = start, lastSafety = start
+        var phase:CoolingMode = .full
+        var confirmed:TimeInterval?
+        var samples = 0, worstGap = 0.0, completed = false
+        var hasControl = false
+        controller.fullSpeed()
+        while !failed && now-start < 345 {
+            step()
+            let s = reader.read(), t = now
+            let gap = t-previous
+            previous = t
+            if t-lastSafety > 0.9 {
+                guard safe() else { break }
+                lastSafety = t
+            }
+            guard !failed, gap < 1, s.ready(at:Date(),guardedSession:true,allowHandoff:true),
+                  s.fanCount == 2, controller.controlProgress != tr("正在测试") else { break }
+            let manual = s.modes == [1,1] && s.testMode == 1
+            let full = s.targets == [5777,5777]
+            let live = manual && s.speeds.allSatisfy { $0 > 0 } && s.targets.allSatisfy { $0 >= 1350 }
+            if controller.mode == phase && live && (phase == .curve || full) { hasControl = true }
+            if hasControl && (!live || (phase == .full && !full)) {
+                print("FAIL control lost",t-start,s.speeds,s.targets,s.modes,s.testMode ?? -1)
+                break
+            }
+            let settled = zip(s.speeds,s.targets).allSatisfy { abs($0-$1) <= 150 }
+            if confirmed == nil && hasControl && controller.mode == phase && settled {
+                confirmed = t
+                print("Confirmed",phase.rawValue,t-start,s.speeds,s.targets)
+            }
+            print(String(format:"%.3f",t-start),phase.rawValue,s.speeds,s.targets,s.modes,s.testMode ?? -1)
+            fflush(stdout)
+            guard let since = confirmed else { continue }
+            worstGap = max(worstGap,gap)
+            samples += 1
+            if t-since >= 150 {
+                print("Summary",phase.rawValue,t-since,"samples",samples,"maxGap",worstGap)
+                if phase == .curve { completed = true; break }
+                phase = .curve
+                confirmed = nil
+                samples = 0
+                worstGap = 0
+                var curve = controller.preset(4)
+                curve.source = .average
+                controller.apply(curve)
+            }
+        }
+        var restored:Bool?
+        controller.prepareToQuit { restored = $0 }
+        let stop = now
+        while restored == nil && now-stop < 7 { step() }
+        let after = reader.read()
+        let ok = completed && !failed && restored == true && after.free &&
+            !FileManager.default.fileExists(atPath:CoolingWire.pending)
+        print("After",after.speeds,after.modes,after.testMode ?? -1)
+        print("Result",ok ? "PASS":"FAIL")
+        return ok
+    }
     static func verify() -> Bool {
         guard NSRunningApplication.runningApplications(withBundleIdentifier:PowerBridge.client)
             .allSatisfy({ $0.processIdentifier == getpid() }), safe(),

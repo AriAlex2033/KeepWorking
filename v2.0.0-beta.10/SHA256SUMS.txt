@@ -1,0 +1,3 @@
+5342f63a99e2940d21990cddb6d963883a04d04ed2ef181770abd211ca28046b  KeepWorking-2.0.0-beta.10.zip
+c0b8dadedd8f25db250efdde16a007a43d073b8fc46998dc4149d4fba585f7e4  KeepWorking-EN.pdf
+39e06921ef244f70ae56dc8b1ea5007cdd2710c8ad284a99fc04924fd2600de6  KeepWorking-ZH-CN.pdf
